@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=59"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "analog-toolbelt"
+version = "0.1.0"
+description = "Small offline tools for analog IC designers: 3D layout with parasitics, matching, corners, netlist diff"
+readme = "README.md"
+requires-python = ">=3.6"
+license = {text = "MIT"}
+
+[project.scripts]
+atb = "atb.cli:main"
+
+[tool.setuptools]
+packages = ["atb"]
+
+[tool.setuptools.package-data]
+atb = ["viewer.html", "stacks/*.json"]

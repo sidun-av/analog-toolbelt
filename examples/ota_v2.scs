@@ -1,0 +1,18 @@
+// The same OTA two weeks later
+simulator lang=spectre
+global 0
+parameters vdd=1.8 ibias=10u
+subckt ota INP INN OUT VDD VSS IB
+    M1 (net017 INP TAIL VSS) nch w=(4.0e-6) l=0.5u as=1.4p ad=1.1p ps=8.6u \
+        pd=8.2u m=(1)*(2)
+    M2 (OUT INN TAIL VSS) nch w=(4.0e-6) l=0.5u as=1.4p ad=1.1p ps=8.6u \
+        pd=8.2u m=(1)*(2)
+    M3 (net017 net017 VDD VDD) pch w=(8u) l=500n m=(1)*(2)
+    M4 (OUT net017 VDD VDD) pch w=(9u) l=500n m=(1)*(2)
+    M5 (TAIL IB VSS 0) nch w=2u l=1u m=(1)*(4)
+    C1 (OUT net017) capacitor c=50f
+ends ota
+I0 (inp inn out vdd! 0 ib) ota
+CL (out 0) capacitor c=1p
+V0 (vdd! 0) vsource dc=vdd type=dc
+dcOp dc write="spectre.dc" maxiters=150 maxsteps=10000 annotate=status

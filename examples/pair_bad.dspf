@@ -1,0 +1,770 @@
+*|DSPF 1.5
+*|DESIGN input_pair
+*|PROGRAM "KLayout-PEX, joined by analog-toolbelt"
+*|DIVIDER /
+*|DELIMITER :
+*|GROUND_NET 0
+.SUBCKT input_pair
+
+*|NET CLK 0.000968653PF
+*|P (CLK B 0 -6.8000 3.0150)
+*|S (CLK.$0.met2 -2.4000 3.0150)
+*|S (CLK.$1.met3 -2.4000 3.0150)
+Rext_1 CLK CLK.$0.met2 1.96429 $layer=met2
+Rext_2 CLK.$0.met2 CLK.$1.met3 3.41 $layer=met2-met3
+Cext_1 CLK INP 2.56615e-16
+Cext_2 CLK sky130_gnd 1.04374e-16
+Cext_3 CLK.$0.met2 INP 4.94519e-17
+Cext_4 CLK.$0.met2 INP.$4.met2 2.07163e-16
+Cext_5 CLK.$0.met2 sky130_gnd 1.04164e-16
+Cext_6 CLK.$1.met3 INP.$4.met2 9.00631e-18
+Cext_7 CLK.$1.met3 OUTN.$16.met2 5.9494e-19
+Cext_8 CLK.$1.met3 TAIL.$40.met1 3.22763e-18
+Cext_9 CLK.$1.met3 TAIL.$43.met1 3.13404e-18
+Cext_10 CLK.$1.met3 TAIL.$44.met1 3.40486e-18
+Cext_11 CLK.$1.met3 TAIL.$8.li1 1.7206e-18
+Cext_12 CLK.$1.met3 TAIL.P2.nsdm 1.51037e-18
+Cext_13 CLK.$1.met3 VSS.$26.met1 4.56757e-19
+Cext_14 CLK.$1.met3 sky130_gnd 2.2383e-16
+
+*|NET INN 0.00136226PF
+*|P (INN B 0 6.8000 2.5750)
+*|S (INN.$0.li1 1.1150 2.5750)
+*|S (INN.$10.met2 1.4750 2.5750)
+*|S (INN.$11.poly 1.1150 2.5750)
+*|S (INN.$12.poly 1.4750 2.5750)
+*|S (INN.$13.poly 1.8350 2.5750)
+*|S (INN.$2.li1 1.4750 2.5750)
+*|S (INN.$4.li1 1.8350 2.5750)
+*|S (INN.$6.met1 1.1150 2.5750)
+*|S (INN.$7.met1 1.4750 2.5750)
+*|S (INN.$9.met1 1.8350 2.5750)
+*|I (INN.P0.poly X$1 g B 0 1.0000 1.0000)
+*|I (INN.P1.poly X$2 g B 0 1.9500 1.0000)
+Rext_3 INN INN.$10.met2 2.37723 $layer=met2
+Rext_4 INN.$0.li1 INN.$11.poly 152 $layer=li1-poly
+Rext_5 INN.$0.li1 INN.$2.li1 19.2 $layer=li1
+Rext_6 INN.$0.li1 INN.$6.met1 9.3 $layer=li1-met1
+Rext_7 INN.$10.met2 INN.$7.met1 4.5 $layer=met2-met1
+Rext_8 INN.$11.poly INN.$12.poly 52.6558 $layer=poly
+Rext_9 INN.$11.poly INN.P0.poly 184.405 $layer=poly
+Rext_10 INN.$12.poly INN.$13.poly 52.6558 $layer=poly
+Rext_11 INN.$12.poly INN.$2.li1 152 $layer=poly-li1
+Rext_12 INN.$13.poly INN.$4.li1 152 $layer=poly-li1
+Rext_13 INN.$13.poly INN.P1.poly 184.405 $layer=poly
+Rext_14 INN.$2.li1 INN.$4.li1 19.2 $layer=li1
+Rext_15 INN.$2.li1 INN.$7.met1 9.3 $layer=li1-met1
+Rext_16 INN.$4.li1 INN.$9.met1 9.3 $layer=li1-met1
+Rext_17 INN.$6.met1 INN.$7.met1 0.140625 $layer=met1
+Rext_18 INN.$7.met1 INN.$9.met1 0.140625 $layer=met1
+Cext_15 INN OUTP 8.93571e-17
+Cext_16 INN sky130_gnd 1.51993e-16
+Cext_17 INN.$0.li1 INP.$0.li1 1.90846e-18
+Cext_18 INN.$0.li1 sky130_gnd 1.84135e-17
+Cext_19 INN.$10.met2 INP.$4.met2 4.73671e-18
+Cext_20 INN.$10.met2 OUTP.$13.met1 3.44895e-18
+Cext_21 INN.$10.met2 OUTP.$16.met2 9.06141e-17
+Cext_22 INN.$10.met2 TAIL.$60.met1 3.47036e-18
+Cext_23 INN.$10.met2 TAIL.$61.met1 1.58143e-18
+Cext_24 INN.$10.met2 TAIL.P1.nsdm 1.59617e-18
+Cext_25 INN.$10.met2 sky130_gnd 1.26481e-16
+Cext_26 INN.$11.poly INP.$5.poly 1.02259e-17
+Cext_27 INN.$11.poly OUTP.$14.met1 1.3794e-18
+Cext_28 INN.$11.poly OUTP.$8.li1 2.89227e-18
+Cext_29 INN.$11.poly TAIL.$28.li1 2.781e-18
+Cext_30 INN.$11.poly TAIL.$56.met1 1.35844e-18
+Cext_31 INN.$11.poly sky130_gnd 1.07306e-16
+Cext_32 INN.$12.poly OUTP.$4.li1 2.30979e-18
+Cext_33 INN.$12.poly sky130_gnd 3.93302e-17
+Cext_34 INN.$13.poly INP.$5.poly 1.04425e-18
+Cext_35 INN.$13.poly OUTP.$14.met1 1.3794e-18
+Cext_36 INN.$13.poly OUTP.$8.li1 2.89227e-18
+Cext_37 INN.$13.poly TAIL.$38.li1 2.66852e-18
+Cext_38 INN.$13.poly TAIL.$61.met1 1.35844e-18
+Cext_39 INN.$13.poly sky130_gnd 1.13066e-16
+Cext_40 INN.$2.li1 OUTP.$8.li1 8.39925e-18
+Cext_41 INN.$2.li1 OUTP.P0.nsdm 6.67987e-18
+Cext_42 INN.$2.li1 sky130_gnd 1.54626e-17
+Cext_43 INN.$4.li1 sky130_gnd 2.14605e-17
+Cext_44 INN.$6.met1 INP.$2.met1 5.97888e-18
+Cext_45 INN.$6.met1 TAIL.$51.met1 4.38921e-18
+Cext_46 INN.$6.met1 sky130_gnd 1.94817e-17
+Cext_47 INN.$7.met1 OUTP.$14.met1 1.76579e-17
+Cext_48 INN.$7.met1 OUTP.P0.nsdm 1.68313e-18
+Cext_49 INN.$7.met1 sky130_gnd 1.52274e-17
+Cext_50 INN.$9.met1 TAIL.$51.met1 2.7355e-18
+Cext_51 INN.$9.met1 TAIL.$57.met1 1.65371e-18
+Cext_52 INN.$9.met1 sky130_gnd 2.48036e-17
+Cext_53 INN.P0.poly INP.P0.poly 4.33813e-18
+Cext_54 INN.P0.poly INP.P1.poly 1.59562e-17
+Cext_55 INN.P0.poly OUTN.$16.met2 2.02414e-18
+Cext_56 INN.P0.poly OUTP.$0.li1 9.24217e-18
+Cext_57 INN.P0.poly OUTP.$10.met1 4.55036e-18
+Cext_58 INN.P0.poly OUTP.$11.met1 4.55036e-18
+Cext_59 INN.P0.poly OUTP.$12.met1 4.84504e-18
+Cext_60 INN.P0.poly OUTP.$13.met1 4.55036e-18
+Cext_61 INN.P0.poly OUTP.$14.met1 3.17096e-18
+Cext_62 INN.P0.poly OUTP.$16.met2 1.92213e-18
+Cext_63 INN.P0.poly OUTP.$2.li1 9.24217e-18
+Cext_64 INN.P0.poly OUTP.$4.li1 9.11959e-18
+Cext_65 INN.P0.poly OUTP.$6.li1 9.24217e-18
+Cext_66 INN.P0.poly OUTP.$8.li1 6.3499e-18
+Cext_67 INN.P0.poly TAIL.$20.li1 9.24217e-18
+Cext_68 INN.P0.poly TAIL.$22.li1 9.24217e-18
+Cext_69 INN.P0.poly TAIL.$24.li1 9.11959e-18
+Cext_70 INN.P0.poly TAIL.$26.li1 9.24217e-18
+Cext_71 INN.P0.poly TAIL.$28.li1 6.57366e-18
+Cext_72 INN.P0.poly TAIL.$51.met1 1.34807e-17
+Cext_73 INN.P0.poly TAIL.$52.met1 8.2896e-18
+Cext_74 INN.P0.poly TAIL.$53.met1 4.55036e-18
+Cext_75 INN.P0.poly TAIL.$54.met1 4.37812e-18
+Cext_76 INN.P0.poly TAIL.$55.met1 4.55036e-18
+Cext_77 INN.P0.poly TAIL.$56.met1 3.19192e-18
+Cext_78 INN.P0.poly TAIL.$57.met1 1.4346e-18
+Cext_79 INN.P0.poly VSS.$13.li1 3.29759e-18
+Cext_80 INN.P0.poly sky130_gnd 4.03848e-17
+Cext_81 INN.P1.poly INP.P1.poly 4.31506e-18
+Cext_82 INN.P1.poly OUTP 2.30801e-18
+Cext_83 INN.P1.poly OUTP.$0.li1 9.24217e-18
+Cext_84 INN.P1.poly OUTP.$10.met1 4.55036e-18
+Cext_85 INN.P1.poly OUTP.$11.met1 4.55036e-18
+Cext_86 INN.P1.poly OUTP.$12.met1 4.37812e-18
+Cext_87 INN.P1.poly OUTP.$13.met1 4.55036e-18
+Cext_88 INN.P1.poly OUTP.$14.met1 3.17096e-18
+Cext_89 INN.P1.poly OUTP.$16.met2 1.75153e-17
+Cext_90 INN.P1.poly OUTP.$2.li1 9.24217e-18
+Cext_91 INN.P1.poly OUTP.$4.li1 9.11959e-18
+Cext_92 INN.P1.poly OUTP.$6.li1 9.24217e-18
+Cext_93 INN.P1.poly OUTP.$8.li1 6.3499e-18
+Cext_94 INN.P1.poly TAIL.$30.li1 9.24217e-18
+Cext_95 INN.P1.poly TAIL.$32.li1 9.24217e-18
+Cext_96 INN.P1.poly TAIL.$34.li1 9.24217e-18
+Cext_97 INN.P1.poly TAIL.$36.li1 9.24217e-18
+Cext_98 INN.P1.poly TAIL.$38.li1 7.17923e-18
+Cext_99 INN.P1.poly TAIL.$51.met1 3.74996e-18
+Cext_100 INN.P1.poly TAIL.$52.met1 1.4346e-18
+Cext_101 INN.P1.poly TAIL.$57.met1 1.48723e-17
+Cext_102 INN.P1.poly TAIL.$58.met1 4.55036e-18
+Cext_103 INN.P1.poly TAIL.$59.met1 4.38961e-18
+Cext_104 INN.P1.poly TAIL.$60.met1 4.55036e-18
+Cext_105 INN.P1.poly TAIL.$61.met1 3.19192e-18
+Cext_106 INN.P1.poly VSS.$16.li1 6.01223e-18
+Cext_107 INN.P1.poly sky130_gnd 4.15366e-17
+
+*|NET INP 0.00182881PF
+*|P (INP B 0 -6.8000 2.5750)
+*|S (INP.$0.li1 -1.4750 2.5750)
+*|S (INP.$2.met1 -1.4750 2.5750)
+*|S (INP.$4.met2 -1.4750 2.5750)
+*|S (INP.$5.poly -1.4750 2.5750)
+*|I (INP.P0.poly X$3 g B 0 -1.9500 1.0000)
+*|I (INP.P1.poly X$4 g B 0 -1.0000 1.0000)
+Rext_19 INP INP.$4.met2 2.37723 $layer=met2
+Rext_20 INP.$0.li1 INP.$2.met1 9.3 $layer=li1-met1
+Rext_21 INP.$0.li1 INP.$5.poly 152 $layer=li1-poly
+Rext_22 INP.$2.met1 INP.$4.met2 4.5 $layer=met1-met2
+Rext_23 INP.$5.poly INP.P0.poly 237.061 $layer=poly
+Rext_24 INP.$5.poly INP.P1.poly 237.061 $layer=poly
+Cext_108 INP OUTN 1.97445e-16
+Cext_109 INP sky130_gnd 4.83043e-17
+Cext_110 INP.$0.li1 OUTN.$8.li1 8.02354e-18
+Cext_111 INP.$0.li1 OUTN.P0.nsdm 2.56611e-18
+Cext_112 INP.$0.li1 sky130_gnd 2.42362e-17
+Cext_113 INP.$2.met1 OUTN.$14.met1 1.76579e-17
+Cext_114 INP.$2.met1 OUTN.P0.nsdm 1.262e-18
+Cext_115 INP.$2.met1 sky130_gnd 2.79769e-17
+Cext_116 INP.$4.met2 OUTN.$13.met1 3.44895e-18
+Cext_117 INP.$4.met2 OUTN.$16.met2 1.75861e-16
+Cext_118 INP.$4.met2 TAIL.$43.met1 3.47036e-18
+Cext_119 INP.$4.met2 TAIL.$44.met1 1.58143e-18
+Cext_120 INP.$4.met2 TAIL.P2.nsdm 1.59617e-18
+Cext_121 INP.$4.met2 sky130_gnd 5.48188e-17
+Cext_122 INP.$5.poly OUTN 1.53376e-18
+Cext_123 INP.$5.poly OUTN.$14.met1 1.11984e-18
+Cext_124 INP.$5.poly OUTN.$16.met2 2.28804e-18
+Cext_125 INP.$5.poly OUTN.$4.li1 2.30979e-18
+Cext_126 INP.$5.poly OUTN.$8.li1 3.39857e-18
+Cext_127 INP.$5.poly sky130_gnd 2.59702e-16
+Cext_128 INP.P0.poly OUTN 3.78534e-18
+Cext_129 INP.P0.poly OUTN.$0.li1 9.24217e-18
+Cext_130 INP.P0.poly OUTN.$10.met1 4.55036e-18
+Cext_131 INP.P0.poly OUTN.$11.met1 4.55036e-18
+Cext_132 INP.P0.poly OUTN.$12.met1 4.84504e-18
+Cext_133 INP.P0.poly OUTN.$13.met1 4.55036e-18
+Cext_134 INP.P0.poly OUTN.$14.met1 3.99044e-18
+Cext_135 INP.P0.poly OUTN.$16.met2 1.8176e-17
+Cext_136 INP.P0.poly OUTN.$2.li1 9.24217e-18
+Cext_137 INP.P0.poly OUTN.$4.li1 9.11959e-18
+Cext_138 INP.P0.poly OUTN.$6.li1 9.24217e-18
+Cext_139 INP.P0.poly OUTN.$8.li1 7.73074e-18
+Cext_140 INP.P0.poly TAIL.$0.li1 9.24217e-18
+Cext_141 INP.P0.poly TAIL.$2.li1 9.24217e-18
+Cext_142 INP.P0.poly TAIL.$4.li1 9.24217e-18
+Cext_143 INP.P0.poly TAIL.$40.met1 1.50534e-17
+Cext_144 INP.P0.poly TAIL.$41.met1 4.55036e-18
+Cext_145 INP.P0.poly TAIL.$42.met1 4.38961e-18
+Cext_146 INP.P0.poly TAIL.$43.met1 4.55036e-18
+Cext_147 INP.P0.poly TAIL.$44.met1 4.55036e-18
+Cext_148 INP.P0.poly TAIL.$45.met1 3.88728e-18
+Cext_149 INP.P0.poly TAIL.$46.met1 1.4346e-18
+Cext_150 INP.P0.poly TAIL.$6.li1 9.24217e-18
+Cext_151 INP.P0.poly TAIL.$8.li1 9.84775e-18
+Cext_152 INP.P0.poly VSS.$5.li1 3.69401e-18
+Cext_153 INP.P0.poly sky130_gnd 4.15366e-17
+Cext_154 INP.P1.poly OUTN.$0.li1 9.24217e-18
+Cext_155 INP.P1.poly OUTN.$10.met1 4.55036e-18
+Cext_156 INP.P1.poly OUTN.$11.met1 4.55036e-18
+Cext_157 INP.P1.poly OUTN.$12.met1 4.37812e-18
+Cext_158 INP.P1.poly OUTN.$13.met1 4.55036e-18
+Cext_159 INP.P1.poly OUTN.$14.met1 3.99044e-18
+Cext_160 INP.P1.poly OUTN.$16.met2 1.92213e-18
+Cext_161 INP.P1.poly OUTN.$2.li1 9.24217e-18
+Cext_162 INP.P1.poly OUTN.$4.li1 9.11959e-18
+Cext_163 INP.P1.poly OUTN.$6.li1 9.24217e-18
+Cext_164 INP.P1.poly OUTN.$8.li1 7.73074e-18
+Cext_165 INP.P1.poly OUTP.$16.met2 7.96745e-19
+Cext_166 INP.P1.poly TAIL.$10.li1 9.24217e-18
+Cext_167 INP.P1.poly TAIL.$12.li1 9.24217e-18
+Cext_168 INP.P1.poly TAIL.$14.li1 9.11959e-18
+Cext_169 INP.P1.poly TAIL.$16.li1 9.24217e-18
+Cext_170 INP.P1.poly TAIL.$18.li1 9.24217e-18
+Cext_171 INP.P1.poly TAIL.$40.met1 1.4346e-18
+Cext_172 INP.P1.poly TAIL.$45.met1 1.36248e-17
+Cext_173 INP.P1.poly TAIL.$46.met1 8.2896e-18
+Cext_174 INP.P1.poly TAIL.$47.met1 4.55036e-18
+Cext_175 INP.P1.poly TAIL.$48.met1 4.37812e-18
+Cext_176 INP.P1.poly TAIL.$49.met1 4.55036e-18
+Cext_177 INP.P1.poly TAIL.$50.met1 4.55036e-18
+Cext_178 INP.P1.poly VSS.$8.li1 2.81871e-18
+Cext_179 INP.P1.poly sky130_gnd 4.03848e-17
+
+*|NET OUTN 0.00133845PF
+*|P (OUTN B 0 -6.8000 1.0000)
+*|S (OUTN.$0.li1 -1.4750 0.2800)
+*|S (OUTN.$10.met1 -1.4750 0.2800)
+*|S (OUTN.$11.met1 -1.4750 0.6400)
+*|S (OUTN.$12.met1 -1.4750 1.0000)
+*|S (OUTN.$13.met1 -1.4750 1.3600)
+*|S (OUTN.$14.met1 -1.4750 1.7200)
+*|S (OUTN.$16.met2 -1.4750 1.0000)
+*|S (OUTN.$2.li1 -1.4750 0.6400)
+*|S (OUTN.$4.li1 -1.4750 1.0000)
+*|S (OUTN.$6.li1 -1.4750 1.3600)
+*|S (OUTN.$8.li1 -1.4750 1.7200)
+*|I (OUTN.P0.nsdm X$3 d B 0 -1.4750 1.0000)
+Rext_25 OUTN OUTN.$16.met2 2.37277 $layer=met2
+Rext_26 OUTN.$0.li1 OUTN.$10.met1 9.3 $layer=li1-met1
+Rext_27 OUTN.$0.li1 OUTN.$2.li1 19.2 $layer=li1
+Rext_28 OUTN.$0.li1 OUTN.P0.nsdm 185 $layer=li1-nsdm
+Rext_29 OUTN.$10.met1 OUTN.$11.met1 0.15 $layer=met1
+Rext_30 OUTN.$11.met1 OUTN.$12.met1 0.15 $layer=met1
+Rext_31 OUTN.$11.met1 OUTN.$2.li1 9.3 $layer=met1-li1
+Rext_32 OUTN.$12.met1 OUTN.$13.met1 0.15 $layer=met1
+Rext_33 OUTN.$12.met1 OUTN.$16.met2 4.5 $layer=met1-met2
+Rext_34 OUTN.$12.met1 OUTN.$4.li1 9.3 $layer=met1-li1
+Rext_35 OUTN.$13.met1 OUTN.$14.met1 0.15 $layer=met1
+Rext_36 OUTN.$13.met1 OUTN.$6.li1 9.3 $layer=met1-li1
+Rext_37 OUTN.$14.met1 OUTN.$8.li1 9.3 $layer=met1-li1
+Rext_38 OUTN.$2.li1 OUTN.$4.li1 19.2 $layer=li1
+Rext_39 OUTN.$2.li1 OUTN.P0.nsdm 185 $layer=li1-nsdm
+Rext_40 OUTN.$4.li1 OUTN.$6.li1 19.2 $layer=li1
+Rext_41 OUTN.$4.li1 OUTN.P0.nsdm 185 $layer=li1-nsdm
+Rext_42 OUTN.$6.li1 OUTN.$8.li1 19.2 $layer=li1
+Rext_43 OUTN.$6.li1 OUTN.P0.nsdm 185 $layer=li1-nsdm
+Rext_44 OUTN.$8.li1 OUTN.P0.nsdm 185 $layer=li1-nsdm
+Cext_180 OUTN TAIL.$4.li1 5.16164e-18
+Cext_181 OUTN TAIL.$42.met1 1.42129e-17
+Cext_182 OUTN sky130_gnd 2.19775e-16
+Cext_183 OUTN.$0.li1 TAIL.$0.li1 1.0975e-17
+Cext_184 OUTN.$0.li1 TAIL.$10.li1 9.49597e-18
+Cext_185 OUTN.$0.li1 VSS.$6.li1 6.13516e-18
+Cext_186 OUTN.$0.li1 sky130_gnd 5.4894e-18
+Cext_187 OUTN.$10.met1 TAIL.$40.met1 1.80267e-17
+Cext_188 OUTN.$10.met1 TAIL.$45.met1 1.08702e-17
+Cext_189 OUTN.$10.met1 TAIL.$46.met1 1.92311e-17
+Cext_190 OUTN.$10.met1 TAIL.$52.met1 4.16707e-18
+Cext_191 OUTN.$10.met1 sky130_gnd 3.64936e-18
+Cext_192 OUTN.$11.met1 TAIL.$41.met1 1.84689e-17
+Cext_193 OUTN.$11.met1 TAIL.$47.met1 1.96732e-17
+Cext_194 OUTN.$11.met1 TAIL.$53.met1 4.16707e-18
+Cext_195 OUTN.$12.met1 TAIL.$42.met1 1.90287e-17
+Cext_196 OUTN.$12.met1 TAIL.$48.met1 1.84404e-17
+Cext_197 OUTN.$12.met1 TAIL.$54.met1 4.16707e-18
+Cext_198 OUTN.$13.met1 TAIL.$43.met1 1.87682e-17
+Cext_199 OUTN.$13.met1 TAIL.$49.met1 1.97331e-17
+Cext_200 OUTN.$13.met1 TAIL.$55.met1 4.16707e-18
+Cext_201 OUTN.$14.met1 TAIL.$44.met1 1.99726e-17
+Cext_202 OUTN.$14.met1 TAIL.$50.met1 1.85288e-17
+Cext_203 OUTN.$14.met1 TAIL.$56.met1 4.16707e-18
+Cext_204 OUTN.$14.met1 sky130_gnd 1.6496e-18
+Cext_205 OUTN.$16.met2 OUTP.$16.met2 5.32264e-18
+Cext_206 OUTN.$16.met2 TAIL.$4.li1 1.94695e-18
+Cext_207 OUTN.$16.met2 TAIL.$40.met1 1.63936e-17
+Cext_208 OUTN.$16.met2 TAIL.$42.met1 2.41547e-17
+Cext_209 OUTN.$16.met2 TAIL.$43.met1 1.29462e-17
+Cext_210 OUTN.$16.met2 TAIL.$48.met1 1.44737e-18
+Cext_211 OUTN.$16.met2 TAIL.P2.nsdm 4.30694e-18
+Cext_212 OUTN.$16.met2 sky130_gnd 1.08553e-16
+Cext_213 OUTN.$2.li1 TAIL.$12.li1 1.0975e-17
+Cext_214 OUTN.$2.li1 TAIL.$2.li1 9.49597e-18
+Cext_215 OUTN.$4.li1 TAIL.$14.li1 1.08517e-17
+Cext_216 OUTN.$4.li1 TAIL.$4.li1 9.45489e-18
+Cext_217 OUTN.$6.li1 TAIL.$16.li1 1.0975e-17
+Cext_218 OUTN.$6.li1 TAIL.$6.li1 9.49597e-18
+Cext_219 OUTN.$8.li1 TAIL.$18.li1 1.0975e-17
+Cext_220 OUTN.$8.li1 TAIL.$8.li1 9.49597e-18
+Cext_221 OUTN.$8.li1 sky130_gnd 1.6821e-18
+Cext_222 OUTN.P0.nsdm TAIL.$40.met1 1.10797e-18
+Cext_223 OUTN.P0.nsdm TAIL.$45.met1 2.5615e-18
+Cext_224 OUTN.P0.nsdm TAIL.$46.met1 1.10797e-18
+
+*|NET OUTP 0.00105478PF
+*|P (OUTP B 0 6.8000 1.0000)
+*|S (OUTP.$0.li1 1.4750 0.2800)
+*|S (OUTP.$10.met1 1.4750 0.2800)
+*|S (OUTP.$11.met1 1.4750 0.6400)
+*|S (OUTP.$12.met1 1.4750 1.0000)
+*|S (OUTP.$13.met1 1.4750 1.3600)
+*|S (OUTP.$14.met1 1.4750 1.7200)
+*|S (OUTP.$16.met2 1.4750 1.0000)
+*|S (OUTP.$2.li1 1.4750 0.6400)
+*|S (OUTP.$4.li1 1.4750 1.0000)
+*|S (OUTP.$6.li1 1.4750 1.3600)
+*|S (OUTP.$8.li1 1.4750 1.7200)
+*|I (OUTP.P0.nsdm X$1 d B 0 1.4750 1.0000)
+Rext_45 OUTP OUTP.$16.met2 2.37277 $layer=met2
+Rext_46 OUTP.$0.li1 OUTP.$10.met1 9.3 $layer=li1-met1
+Rext_47 OUTP.$0.li1 OUTP.$2.li1 19.2 $layer=li1
+Rext_48 OUTP.$0.li1 OUTP.P0.nsdm 185 $layer=li1-nsdm
+Rext_49 OUTP.$10.met1 OUTP.$11.met1 0.15 $layer=met1
+Rext_50 OUTP.$11.met1 OUTP.$12.met1 0.15 $layer=met1
+Rext_51 OUTP.$11.met1 OUTP.$2.li1 9.3 $layer=met1-li1
+Rext_52 OUTP.$12.met1 OUTP.$13.met1 0.15 $layer=met1
+Rext_53 OUTP.$12.met1 OUTP.$16.met2 4.5 $layer=met1-met2
+Rext_54 OUTP.$12.met1 OUTP.$4.li1 9.3 $layer=met1-li1
+Rext_55 OUTP.$13.met1 OUTP.$14.met1 0.15 $layer=met1
+Rext_56 OUTP.$13.met1 OUTP.$6.li1 9.3 $layer=met1-li1
+Rext_57 OUTP.$14.met1 OUTP.$8.li1 9.3 $layer=met1-li1
+Rext_58 OUTP.$2.li1 OUTP.$4.li1 19.2 $layer=li1
+Rext_59 OUTP.$2.li1 OUTP.P0.nsdm 185 $layer=li1-nsdm
+Rext_60 OUTP.$4.li1 OUTP.$6.li1 19.2 $layer=li1
+Rext_61 OUTP.$4.li1 OUTP.P0.nsdm 185 $layer=li1-nsdm
+Rext_62 OUTP.$6.li1 OUTP.$8.li1 19.2 $layer=li1
+Rext_63 OUTP.$6.li1 OUTP.P0.nsdm 185 $layer=li1-nsdm
+Rext_64 OUTP.$8.li1 OUTP.P0.nsdm 185 $layer=li1-nsdm
+Cext_225 OUTP TAIL.$34.li1 5.14046e-18
+Cext_226 OUTP TAIL.$59.met1 1.29322e-17
+Cext_227 OUTP sky130_gnd 1.51993e-16
+Cext_228 OUTP.$0.li1 TAIL.$20.li1 1.0975e-17
+Cext_229 OUTP.$0.li1 TAIL.$30.li1 9.49597e-18
+Cext_230 OUTP.$0.li1 VSS.$15.li1 5.65861e-18
+Cext_231 OUTP.$0.li1 sky130_gnd 5.4894e-18
+Cext_232 OUTP.$10.met1 TAIL.$46.met1 4.16707e-18
+Cext_233 OUTP.$10.met1 TAIL.$51.met1 1.08702e-17
+Cext_234 OUTP.$10.met1 TAIL.$52.met1 1.92311e-17
+Cext_235 OUTP.$10.met1 TAIL.$57.met1 1.80267e-17
+Cext_236 OUTP.$10.met1 sky130_gnd 3.64936e-18
+Cext_237 OUTP.$11.met1 TAIL.$47.met1 4.16707e-18
+Cext_238 OUTP.$11.met1 TAIL.$53.met1 1.96732e-17
+Cext_239 OUTP.$11.met1 TAIL.$58.met1 1.84689e-17
+Cext_240 OUTP.$12.met1 TAIL.$48.met1 4.16707e-18
+Cext_241 OUTP.$12.met1 TAIL.$54.met1 1.95974e-17
+Cext_242 OUTP.$12.met1 TAIL.$59.met1 1.78667e-17
+Cext_243 OUTP.$13.met1 TAIL.$49.met1 4.16707e-18
+Cext_244 OUTP.$13.met1 TAIL.$55.met1 1.96732e-17
+Cext_245 OUTP.$13.met1 TAIL.$60.met1 1.84689e-17
+Cext_246 OUTP.$14.met1 TAIL.$50.met1 4.16707e-18
+Cext_247 OUTP.$14.met1 TAIL.$56.met1 1.96732e-17
+Cext_248 OUTP.$14.met1 TAIL.$61.met1 1.84689e-17
+Cext_249 OUTP.$14.met1 sky130_gnd 1.6496e-18
+Cext_250 OUTP.$16.met2 TAIL.$34.li1 1.94695e-18
+Cext_251 OUTP.$16.met2 TAIL.$54.met1 1.44737e-18
+Cext_252 OUTP.$16.met2 TAIL.$57.met1 1.63936e-17
+Cext_253 OUTP.$16.met2 TAIL.$59.met1 2.41547e-17
+Cext_254 OUTP.$16.met2 TAIL.$60.met1 1.29462e-17
+Cext_255 OUTP.$16.met2 TAIL.P1.nsdm 4.1072e-18
+Cext_256 OUTP.$16.met2 sky130_gnd 9.19537e-17
+Cext_257 OUTP.$2.li1 TAIL.$22.li1 1.0975e-17
+Cext_258 OUTP.$2.li1 TAIL.$32.li1 9.49597e-18
+Cext_259 OUTP.$4.li1 TAIL.$24.li1 1.08517e-17
+Cext_260 OUTP.$4.li1 TAIL.$34.li1 9.45489e-18
+Cext_261 OUTP.$6.li1 TAIL.$26.li1 1.0975e-17
+Cext_262 OUTP.$6.li1 TAIL.$36.li1 9.49597e-18
+Cext_263 OUTP.$8.li1 TAIL.$28.li1 1.0975e-17
+Cext_264 OUTP.$8.li1 TAIL.$38.li1 9.49597e-18
+Cext_265 OUTP.$8.li1 sky130_gnd 1.6821e-18
+Cext_266 OUTP.P0.nsdm TAIL.$51.met1 2.5615e-18
+Cext_267 OUTP.P0.nsdm TAIL.$52.met1 1.10797e-18
+Cext_268 OUTP.P0.nsdm TAIL.$57.met1 1.10797e-18
+
+*|NET TAIL 0.00229336PF
+*|P (TAIL B 0 0.0000 -1.1000)
+*|S (TAIL.$0.li1 -2.4250 0.2800)
+*|S (TAIL.$10.li1 -0.5250 0.2800)
+*|S (TAIL.$12.li1 -0.5250 0.6400)
+*|S (TAIL.$14.li1 -0.5250 1.0000)
+*|S (TAIL.$16.li1 -0.5250 1.3600)
+*|S (TAIL.$18.li1 -0.5250 1.7200)
+*|S (TAIL.$2.li1 -2.4250 0.6400)
+*|S (TAIL.$20.li1 0.5250 0.2800)
+*|S (TAIL.$22.li1 0.5250 0.6400)
+*|S (TAIL.$24.li1 0.5250 1.0000)
+*|S (TAIL.$26.li1 0.5250 1.3600)
+*|S (TAIL.$28.li1 0.5250 1.7200)
+*|S (TAIL.$30.li1 2.4250 0.2800)
+*|S (TAIL.$32.li1 2.4250 0.6400)
+*|S (TAIL.$34.li1 2.4250 1.0000)
+*|S (TAIL.$36.li1 2.4250 1.3600)
+*|S (TAIL.$38.li1 2.4250 1.7200)
+*|S (TAIL.$4.li1 -2.4250 1.0000)
+*|S (TAIL.$40.met1 -2.4250 0.2800)
+*|S (TAIL.$41.met1 -2.4250 0.6400)
+*|S (TAIL.$42.met1 -2.4250 1.0000)
+*|S (TAIL.$43.met1 -2.4250 1.3600)
+*|S (TAIL.$44.met1 -2.4250 1.7200)
+*|S (TAIL.$45.met1 -0.5250 -0.9500)
+*|S (TAIL.$46.met1 -0.5250 0.2800)
+*|S (TAIL.$47.met1 -0.5250 0.6400)
+*|S (TAIL.$48.met1 -0.5250 1.0000)
+*|S (TAIL.$49.met1 -0.5250 1.3600)
+*|S (TAIL.$50.met1 -0.5250 1.7200)
+*|S (TAIL.$51.met1 0.5250 -0.9500)
+*|S (TAIL.$52.met1 0.5250 0.2800)
+*|S (TAIL.$53.met1 0.5250 0.6400)
+*|S (TAIL.$54.met1 0.5250 1.0000)
+*|S (TAIL.$55.met1 0.5250 1.3600)
+*|S (TAIL.$56.met1 0.5250 1.7200)
+*|S (TAIL.$57.met1 2.4250 0.2800)
+*|S (TAIL.$58.met1 2.4250 0.6400)
+*|S (TAIL.$59.met1 2.4250 1.0000)
+*|S (TAIL.$6.li1 -2.4250 1.3600)
+*|S (TAIL.$60.met1 2.4250 1.3600)
+*|S (TAIL.$61.met1 2.4250 1.7200)
+*|S (TAIL.$8.li1 -2.4250 1.7200)
+*|I (TAIL.P0.nsdm X$1 s B 0 0.5250 1.0000)
+*|I (TAIL.P1.nsdm X$2 d B 0 2.4250 1.0000)
+*|I (TAIL.P2.nsdm X$3 s B 0 -2.4250 1.0000)
+*|I (TAIL.P3.nsdm X$4 d B 0 -0.5250 1.0000)
+Rext_65 TAIL TAIL.$45.met1 0.1875 $layer=met1
+Rext_66 TAIL TAIL.$51.met1 0.1875 $layer=met1
+Rext_67 TAIL.$0.li1 TAIL.$2.li1 19.2 $layer=li1
+Rext_68 TAIL.$0.li1 TAIL.$40.met1 9.3 $layer=li1-met1
+Rext_69 TAIL.$0.li1 TAIL.P2.nsdm 185 $layer=li1-nsdm
+Rext_70 TAIL.$10.li1 TAIL.$12.li1 19.2 $layer=li1
+Rext_71 TAIL.$10.li1 TAIL.$46.met1 9.3 $layer=li1-met1
+Rext_72 TAIL.$10.li1 TAIL.P3.nsdm 185 $layer=li1-nsdm
+Rext_73 TAIL.$12.li1 TAIL.$14.li1 19.2 $layer=li1
+Rext_74 TAIL.$12.li1 TAIL.$47.met1 9.3 $layer=li1-met1
+Rext_75 TAIL.$12.li1 TAIL.P3.nsdm 185 $layer=li1-nsdm
+Rext_76 TAIL.$14.li1 TAIL.$16.li1 19.2 $layer=li1
+Rext_77 TAIL.$14.li1 TAIL.$48.met1 9.3 $layer=li1-met1
+Rext_78 TAIL.$14.li1 TAIL.P3.nsdm 185 $layer=li1-nsdm
+Rext_79 TAIL.$16.li1 TAIL.$18.li1 19.2 $layer=li1
+Rext_80 TAIL.$16.li1 TAIL.$49.met1 9.3 $layer=li1-met1
+Rext_81 TAIL.$16.li1 TAIL.P3.nsdm 185 $layer=li1-nsdm
+Rext_82 TAIL.$18.li1 TAIL.$50.met1 9.3 $layer=li1-met1
+Rext_83 TAIL.$18.li1 TAIL.P3.nsdm 185 $layer=li1-nsdm
+Rext_84 TAIL.$2.li1 TAIL.$4.li1 19.2 $layer=li1
+Rext_85 TAIL.$2.li1 TAIL.$41.met1 9.3 $layer=li1-met1
+Rext_86 TAIL.$2.li1 TAIL.P2.nsdm 185 $layer=li1-nsdm
+Rext_87 TAIL.$20.li1 TAIL.$22.li1 19.2 $layer=li1
+Rext_88 TAIL.$20.li1 TAIL.$52.met1 9.3 $layer=li1-met1
+Rext_89 TAIL.$20.li1 TAIL.P0.nsdm 185 $layer=li1-nsdm
+Rext_90 TAIL.$22.li1 TAIL.$24.li1 19.2 $layer=li1
+Rext_91 TAIL.$22.li1 TAIL.$53.met1 9.3 $layer=li1-met1
+Rext_92 TAIL.$22.li1 TAIL.P0.nsdm 185 $layer=li1-nsdm
+Rext_93 TAIL.$24.li1 TAIL.$26.li1 19.2 $layer=li1
+Rext_94 TAIL.$24.li1 TAIL.$54.met1 9.3 $layer=li1-met1
+Rext_95 TAIL.$24.li1 TAIL.P0.nsdm 185 $layer=li1-nsdm
+Rext_96 TAIL.$26.li1 TAIL.$28.li1 19.2 $layer=li1
+Rext_97 TAIL.$26.li1 TAIL.$55.met1 9.3 $layer=li1-met1
+Rext_98 TAIL.$26.li1 TAIL.P0.nsdm 185 $layer=li1-nsdm
+Rext_99 TAIL.$28.li1 TAIL.$56.met1 9.3 $layer=li1-met1
+Rext_100 TAIL.$28.li1 TAIL.P0.nsdm 185 $layer=li1-nsdm
+Rext_101 TAIL.$30.li1 TAIL.$32.li1 19.2 $layer=li1
+Rext_102 TAIL.$30.li1 TAIL.$57.met1 9.3 $layer=li1-met1
+Rext_103 TAIL.$30.li1 TAIL.P1.nsdm 185 $layer=li1-nsdm
+Rext_104 TAIL.$32.li1 TAIL.$34.li1 19.2 $layer=li1
+Rext_105 TAIL.$32.li1 TAIL.$58.met1 9.3 $layer=li1-met1
+Rext_106 TAIL.$32.li1 TAIL.P1.nsdm 185 $layer=li1-nsdm
+Rext_107 TAIL.$34.li1 TAIL.$36.li1 19.2 $layer=li1
+Rext_108 TAIL.$34.li1 TAIL.$59.met1 9.3 $layer=li1-met1
+Rext_109 TAIL.$34.li1 TAIL.P1.nsdm 185 $layer=li1-nsdm
+Rext_110 TAIL.$36.li1 TAIL.$38.li1 19.2 $layer=li1
+Rext_111 TAIL.$36.li1 TAIL.$60.met1 9.3 $layer=li1-met1
+Rext_112 TAIL.$36.li1 TAIL.P1.nsdm 185 $layer=li1-nsdm
+Rext_113 TAIL.$38.li1 TAIL.$61.met1 9.3 $layer=li1-met1
+Rext_114 TAIL.$38.li1 TAIL.P1.nsdm 185 $layer=li1-nsdm
+Rext_115 TAIL.$4.li1 TAIL.$42.met1 9.3 $layer=li1-met1
+Rext_116 TAIL.$4.li1 TAIL.$6.li1 19.2 $layer=li1
+Rext_117 TAIL.$4.li1 TAIL.P2.nsdm 185 $layer=li1-nsdm
+Rext_118 TAIL.$40.met1 TAIL.$41.met1 0.15 $layer=met1
+Rext_119 TAIL.$40.met1 TAIL.$45.met1 1.19107 $layer=met1
+Rext_120 TAIL.$41.met1 TAIL.$42.met1 0.15 $layer=met1
+Rext_121 TAIL.$42.met1 TAIL.$43.met1 0.15 $layer=met1
+Rext_122 TAIL.$43.met1 TAIL.$44.met1 0.15 $layer=met1
+Rext_123 TAIL.$43.met1 TAIL.$6.li1 9.3 $layer=met1-li1
+Rext_124 TAIL.$44.met1 TAIL.$8.li1 9.3 $layer=met1-li1
+Rext_125 TAIL.$45.met1 TAIL.$46.met1 0.5125 $layer=met1
+Rext_126 TAIL.$46.met1 TAIL.$47.met1 0.15 $layer=met1
+Rext_127 TAIL.$47.met1 TAIL.$48.met1 0.15 $layer=met1
+Rext_128 TAIL.$48.met1 TAIL.$49.met1 0.15 $layer=met1
+Rext_129 TAIL.$49.met1 TAIL.$50.met1 0.15 $layer=met1
+Rext_130 TAIL.$51.met1 TAIL.$52.met1 0.5125 $layer=met1
+Rext_131 TAIL.$51.met1 TAIL.$57.met1 1.19107 $layer=met1
+Rext_132 TAIL.$52.met1 TAIL.$53.met1 0.15 $layer=met1
+Rext_133 TAIL.$53.met1 TAIL.$54.met1 0.15 $layer=met1
+Rext_134 TAIL.$54.met1 TAIL.$55.met1 0.15 $layer=met1
+Rext_135 TAIL.$55.met1 TAIL.$56.met1 0.15 $layer=met1
+Rext_136 TAIL.$57.met1 TAIL.$58.met1 0.15 $layer=met1
+Rext_137 TAIL.$58.met1 TAIL.$59.met1 0.15 $layer=met1
+Rext_138 TAIL.$59.met1 TAIL.$60.met1 0.15 $layer=met1
+Rext_139 TAIL.$6.li1 TAIL.$8.li1 19.2 $layer=li1
+Rext_140 TAIL.$6.li1 TAIL.P2.nsdm 185 $layer=li1-nsdm
+Rext_141 TAIL.$60.met1 TAIL.$61.met1 0.15 $layer=met1
+Rext_142 TAIL.$8.li1 TAIL.P2.nsdm 185 $layer=li1-nsdm
+Cext_269 TAIL VSS 8.93333e-18
+Cext_270 TAIL VSS.$10.li1 1.40694e-18
+Cext_271 TAIL VSS.$11.li1 1.40694e-18
+Cext_272 TAIL VSS.$32.met1 1.24606e-17
+Cext_273 TAIL VSS.$33.met1 1.24606e-17
+Cext_274 TAIL sky130_gnd 2.88191e-17
+Cext_275 TAIL.$0.li1 VSS.$4.li1 2.04236e-18
+Cext_276 TAIL.$0.li1 sky130_gnd 1.74461e-17
+Cext_277 TAIL.$10.li1 VSS.$9.li1 2.04236e-18
+Cext_278 TAIL.$10.li1 sky130_gnd 9.11788e-18
+Cext_279 TAIL.$12.li1 sky130_gnd 3.62848e-18
+Cext_280 TAIL.$14.li1 sky130_gnd 3.62848e-18
+Cext_281 TAIL.$16.li1 sky130_gnd 3.62848e-18
+Cext_282 TAIL.$18.li1 sky130_gnd 1.16217e-17
+Cext_283 TAIL.$2.li1 sky130_gnd 1.19567e-17
+Cext_284 TAIL.$20.li1 VSS.$12.li1 2.04236e-18
+Cext_285 TAIL.$20.li1 sky130_gnd 9.11788e-18
+Cext_286 TAIL.$22.li1 sky130_gnd 3.62848e-18
+Cext_287 TAIL.$24.li1 sky130_gnd 3.62848e-18
+Cext_288 TAIL.$26.li1 sky130_gnd 3.62848e-18
+Cext_289 TAIL.$28.li1 sky130_gnd 1.16217e-17
+Cext_290 TAIL.$30.li1 VSS.$17.li1 2.04236e-18
+Cext_291 TAIL.$30.li1 sky130_gnd 1.74461e-17
+Cext_292 TAIL.$32.li1 sky130_gnd 1.19567e-17
+Cext_293 TAIL.$34.li1 sky130_gnd 1.19567e-17
+Cext_294 TAIL.$36.li1 sky130_gnd 1.19567e-17
+Cext_295 TAIL.$38.li1 sky130_gnd 1.99499e-17
+Cext_296 TAIL.$4.li1 sky130_gnd 1.19567e-17
+Cext_297 TAIL.$40.met1 VSS.$25.met1 6.45185e-18
+Cext_298 TAIL.$40.met1 VSS.$26.met1 1.92047e-17
+Cext_299 TAIL.$40.met1 VSS.$27.met1 2.99214e-18
+Cext_300 TAIL.$40.met1 VSS.$4.li1 3.12189e-18
+Cext_301 TAIL.$40.met1 sky130_gnd 1.0662e-16
+Cext_302 TAIL.$41.met1 sky130_gnd 1.26704e-17
+Cext_303 TAIL.$42.met1 sky130_gnd 1.26704e-17
+Cext_304 TAIL.$43.met1 sky130_gnd 1.26704e-17
+Cext_305 TAIL.$44.met1 sky130_gnd 2.31234e-17
+Cext_306 TAIL.$45.met1 VSS.$27.met1 1.48745e-17
+Cext_307 TAIL.$45.met1 VSS.$28.met1 1.78667e-17
+Cext_308 TAIL.$45.met1 VSS.$29.met1 2.09077e-17
+Cext_309 TAIL.$45.met1 VSS.$30.met1 1.78667e-17
+Cext_310 TAIL.$45.met1 VSS.$31.met1 1.78667e-17
+Cext_311 TAIL.$45.met1 VSS.$6.li1 1.2678e-18
+Cext_312 TAIL.$45.met1 VSS.$7.li1 1.2678e-18
+Cext_313 TAIL.$45.met1 VSS.$8.li1 1.50317e-18
+Cext_314 TAIL.$45.met1 VSS.$9.li1 3.5135e-18
+Cext_315 TAIL.$45.met1 sky130_gnd 7.70007e-17
+Cext_316 TAIL.$46.met1 sky130_gnd 1.41865e-17
+Cext_317 TAIL.$47.met1 sky130_gnd 2.91999e-18
+Cext_318 TAIL.$48.met1 sky130_gnd 2.75777e-18
+Cext_319 TAIL.$49.met1 sky130_gnd 2.91999e-18
+Cext_320 TAIL.$50.met1 sky130_gnd 1.3373e-17
+Cext_321 TAIL.$51.met1 VSS.$12.li1 3.5135e-18
+Cext_322 TAIL.$51.met1 VSS.$13.li1 1.50317e-18
+Cext_323 TAIL.$51.met1 VSS.$14.li1 1.34237e-18
+Cext_324 TAIL.$51.met1 VSS.$15.li1 1.34237e-18
+Cext_325 TAIL.$51.met1 VSS.$34.met1 1.97582e-17
+Cext_326 TAIL.$51.met1 VSS.$35.met1 1.78667e-17
+Cext_327 TAIL.$51.met1 VSS.$36.met1 1.78667e-17
+Cext_328 TAIL.$51.met1 VSS.$37.met1 1.78667e-17
+Cext_329 TAIL.$51.met1 VSS.$38.met1 1.48745e-17
+Cext_330 TAIL.$51.met1 sky130_gnd 7.33435e-17
+Cext_331 TAIL.$52.met1 sky130_gnd 1.41865e-17
+Cext_332 TAIL.$53.met1 sky130_gnd 2.91999e-18
+Cext_333 TAIL.$54.met1 sky130_gnd 2.75777e-18
+Cext_334 TAIL.$55.met1 sky130_gnd 2.91999e-18
+Cext_335 TAIL.$56.met1 sky130_gnd 1.3373e-17
+Cext_336 TAIL.$57.met1 VSS.$17.li1 3.12189e-18
+Cext_337 TAIL.$57.met1 VSS.$38.met1 2.99214e-18
+Cext_338 TAIL.$57.met1 VSS.$39.met1 1.92979e-17
+Cext_339 TAIL.$57.met1 VSS.$40.met1 6.45185e-18
+Cext_340 TAIL.$57.met1 sky130_gnd 1.05748e-16
+Cext_341 TAIL.$58.met1 sky130_gnd 1.26704e-17
+Cext_342 TAIL.$59.met1 sky130_gnd 1.26704e-17
+Cext_343 TAIL.$6.li1 sky130_gnd 1.19567e-17
+Cext_344 TAIL.$60.met1 sky130_gnd 1.26704e-17
+Cext_345 TAIL.$61.met1 sky130_gnd 2.31234e-17
+Cext_346 TAIL.$8.li1 sky130_gnd 1.99499e-17
+
+*|NET VSS 0.00131PF
+*|P (VSS B 0 0.0000 -2.1250)
+*|S (VSS.$0.li1 -3.7800 -2.1250)
+*|S (VSS.$1.li1 -3.4200 -2.1250)
+*|S (VSS.$10.li1 -0.1800 -2.1250)
+*|S (VSS.$11.li1 0.1800 -2.1250)
+*|S (VSS.$12.li1 0.5400 -2.1250)
+*|S (VSS.$13.li1 0.9000 -2.1250)
+*|S (VSS.$14.li1 1.2600 -2.1250)
+*|S (VSS.$15.li1 1.6200 -2.1250)
+*|S (VSS.$16.li1 1.9800 -2.1250)
+*|S (VSS.$17.li1 2.3400 -2.1250)
+*|S (VSS.$18.li1 2.7000 -2.1250)
+*|S (VSS.$19.li1 3.0600 -2.1250)
+*|S (VSS.$2.li1 -3.0600 -2.1250)
+*|S (VSS.$20.li1 3.4200 -2.1250)
+*|S (VSS.$21.li1 3.7800 -2.1250)
+*|S (VSS.$22.met1 -3.7800 -2.1250)
+*|S (VSS.$23.met1 -3.4200 -2.1250)
+*|S (VSS.$24.met1 -3.0600 -2.1250)
+*|S (VSS.$25.met1 -2.7000 -2.1250)
+*|S (VSS.$26.met1 -2.3400 -2.1250)
+*|S (VSS.$27.met1 -1.9800 -2.1250)
+*|S (VSS.$28.met1 -1.6200 -2.1250)
+*|S (VSS.$29.met1 -1.2600 -2.1250)
+*|S (VSS.$3.li1 -2.7000 -2.1250)
+*|S (VSS.$30.met1 -0.9000 -2.1250)
+*|S (VSS.$31.met1 -0.5400 -2.1250)
+*|S (VSS.$32.met1 -0.1800 -2.1250)
+*|S (VSS.$33.met1 0.1800 -2.1250)
+*|S (VSS.$34.met1 0.5400 -2.1250)
+*|S (VSS.$35.met1 0.9000 -2.1250)
+*|S (VSS.$36.met1 1.2600 -2.1250)
+*|S (VSS.$37.met1 1.6200 -2.1250)
+*|S (VSS.$38.met1 1.9800 -2.1250)
+*|S (VSS.$39.met1 2.3400 -2.1250)
+*|S (VSS.$4.li1 -2.3400 -2.1250)
+*|S (VSS.$40.met1 2.7000 -2.1250)
+*|S (VSS.$41.met1 3.0600 -2.1250)
+*|S (VSS.$42.met1 3.4200 -2.1250)
+*|S (VSS.$43.met1 3.7800 -2.1250)
+*|S (VSS.$5.li1 -1.9800 -2.1250)
+*|S (VSS.$6.li1 -1.6200 -2.1250)
+*|S (VSS.$7.li1 -1.2600 -2.1250)
+*|S (VSS.$8.li1 -0.9000 -2.1250)
+*|S (VSS.$9.li1 -0.5400 -2.1250)
+Rext_143 VSS VSS.$32.met1 0.0642857 $layer=met1
+Rext_144 VSS VSS.$33.met1 0.0642857 $layer=met1
+Rext_145 VSS.$0.li1 VSS.$1.li1 18.432 $layer=li1
+Rext_146 VSS.$0.li1 VSS.$22.met1 9.3 $layer=li1-met1
+Rext_147 VSS.$1.li1 VSS.$2.li1 18.432 $layer=li1
+Rext_148 VSS.$1.li1 VSS.$23.met1 9.3 $layer=li1-met1
+Rext_149 VSS.$10.li1 VSS.$11.li1 18.432 $layer=li1
+Rext_150 VSS.$10.li1 VSS.$32.met1 9.3 $layer=li1-met1
+Rext_151 VSS.$10.li1 VSS.$9.li1 18.432 $layer=li1
+Rext_152 VSS.$11.li1 VSS.$12.li1 18.432 $layer=li1
+Rext_153 VSS.$11.li1 VSS.$33.met1 9.3 $layer=li1-met1
+Rext_154 VSS.$12.li1 VSS.$13.li1 18.432 $layer=li1
+Rext_155 VSS.$12.li1 VSS.$34.met1 9.3 $layer=li1-met1
+Rext_156 VSS.$13.li1 VSS.$14.li1 18.432 $layer=li1
+Rext_157 VSS.$13.li1 VSS.$35.met1 9.3 $layer=li1-met1
+Rext_158 VSS.$14.li1 VSS.$15.li1 18.432 $layer=li1
+Rext_159 VSS.$14.li1 VSS.$36.met1 9.3 $layer=li1-met1
+Rext_160 VSS.$15.li1 VSS.$16.li1 18.432 $layer=li1
+Rext_161 VSS.$15.li1 VSS.$37.met1 9.3 $layer=li1-met1
+Rext_162 VSS.$16.li1 VSS.$17.li1 18.432 $layer=li1
+Rext_163 VSS.$16.li1 VSS.$38.met1 9.3 $layer=li1-met1
+Rext_164 VSS.$17.li1 VSS.$18.li1 18.432 $layer=li1
+Rext_165 VSS.$17.li1 VSS.$39.met1 9.3 $layer=li1-met1
+Rext_166 VSS.$18.li1 VSS.$19.li1 18.432 $layer=li1
+Rext_167 VSS.$18.li1 VSS.$40.met1 9.3 $layer=li1-met1
+Rext_168 VSS.$19.li1 VSS.$20.li1 18.432 $layer=li1
+Rext_169 VSS.$19.li1 VSS.$41.met1 9.3 $layer=li1-met1
+Rext_170 VSS.$2.li1 VSS.$24.met1 9.3 $layer=li1-met1
+Rext_171 VSS.$2.li1 VSS.$3.li1 18.432 $layer=li1
+Rext_172 VSS.$20.li1 VSS.$21.li1 18.432 $layer=li1
+Rext_173 VSS.$20.li1 VSS.$42.met1 9.3 $layer=li1-met1
+Rext_174 VSS.$21.li1 VSS.$43.met1 9.3 $layer=li1-met1
+Rext_175 VSS.$22.met1 VSS.$23.met1 0.128571 $layer=met1
+Rext_176 VSS.$23.met1 VSS.$24.met1 0.128571 $layer=met1
+Rext_177 VSS.$24.met1 VSS.$25.met1 0.128571 $layer=met1
+Rext_178 VSS.$25.met1 VSS.$26.met1 0.128571 $layer=met1
+Rext_179 VSS.$25.met1 VSS.$3.li1 9.3 $layer=met1-li1
+Rext_180 VSS.$26.met1 VSS.$27.met1 0.128571 $layer=met1
+Rext_181 VSS.$26.met1 VSS.$4.li1 9.3 $layer=met1-li1
+Rext_182 VSS.$27.met1 VSS.$28.met1 0.128571 $layer=met1
+Rext_183 VSS.$27.met1 VSS.$5.li1 9.3 $layer=met1-li1
+Rext_184 VSS.$28.met1 VSS.$29.met1 0.128571 $layer=met1
+Rext_185 VSS.$28.met1 VSS.$6.li1 9.3 $layer=met1-li1
+Rext_186 VSS.$29.met1 VSS.$30.met1 0.128571 $layer=met1
+Rext_187 VSS.$29.met1 VSS.$7.li1 9.3 $layer=met1-li1
+Rext_188 VSS.$3.li1 VSS.$4.li1 18.432 $layer=li1
+Rext_189 VSS.$30.met1 VSS.$31.met1 0.128571 $layer=met1
+Rext_190 VSS.$30.met1 VSS.$8.li1 9.3 $layer=met1-li1
+Rext_191 VSS.$31.met1 VSS.$32.met1 0.128571 $layer=met1
+Rext_192 VSS.$31.met1 VSS.$9.li1 9.3 $layer=met1-li1
+Rext_193 VSS.$33.met1 VSS.$34.met1 0.128571 $layer=met1
+Rext_194 VSS.$34.met1 VSS.$35.met1 0.128571 $layer=met1
+Rext_195 VSS.$35.met1 VSS.$36.met1 0.128571 $layer=met1
+Rext_196 VSS.$36.met1 VSS.$37.met1 0.128571 $layer=met1
+Rext_197 VSS.$37.met1 VSS.$38.met1 0.128571 $layer=met1
+Rext_198 VSS.$38.met1 VSS.$39.met1 0.128571 $layer=met1
+Rext_199 VSS.$39.met1 VSS.$40.met1 0.128571 $layer=met1
+Rext_200 VSS.$4.li1 VSS.$5.li1 18.432 $layer=li1
+Rext_201 VSS.$40.met1 VSS.$41.met1 0.128571 $layer=met1
+Rext_202 VSS.$41.met1 VSS.$42.met1 0.128571 $layer=met1
+Rext_203 VSS.$42.met1 VSS.$43.met1 0.128571 $layer=met1
+Rext_204 VSS.$5.li1 VSS.$6.li1 18.432 $layer=li1
+Rext_205 VSS.$6.li1 VSS.$7.li1 18.432 $layer=li1
+Rext_206 VSS.$7.li1 VSS.$8.li1 18.432 $layer=li1
+Rext_207 VSS.$8.li1 VSS.$9.li1 18.432 $layer=li1
+Cext_347 VSS sky130_gnd 8.11933e-18
+Cext_348 VSS.$0.li1 sky130_gnd 3.61685e-17
+Cext_349 VSS.$1.li1 sky130_gnd 2.46429e-17
+Cext_350 VSS.$10.li1 sky130_gnd 2.42387e-17
+Cext_351 VSS.$11.li1 sky130_gnd 2.42387e-17
+Cext_352 VSS.$12.li1 sky130_gnd 2.12621e-17
+Cext_353 VSS.$13.li1 sky130_gnd 2.11385e-17
+Cext_354 VSS.$14.li1 sky130_gnd 2.06279e-17
+Cext_355 VSS.$15.li1 sky130_gnd 2.06923e-17
+Cext_356 VSS.$16.li1 sky130_gnd 2.08811e-17
+Cext_357 VSS.$17.li1 sky130_gnd 2.1276e-17
+Cext_358 VSS.$18.li1 sky130_gnd 2.36676e-17
+Cext_359 VSS.$19.li1 sky130_gnd 2.46429e-17
+Cext_360 VSS.$2.li1 sky130_gnd 2.46429e-17
+Cext_361 VSS.$20.li1 sky130_gnd 2.46429e-17
+Cext_362 VSS.$21.li1 sky130_gnd 3.61685e-17
+Cext_363 VSS.$22.met1 sky130_gnd 4.16921e-17
+Cext_364 VSS.$23.met1 sky130_gnd 2.61027e-17
+Cext_365 VSS.$24.met1 sky130_gnd 2.61027e-17
+Cext_366 VSS.$25.met1 sky130_gnd 2.25407e-17
+Cext_367 VSS.$26.met1 sky130_gnd 1.62387e-17
+Cext_368 VSS.$27.met1 sky130_gnd 1.62387e-17
+Cext_369 VSS.$28.met1 sky130_gnd 1.62387e-17
+Cext_370 VSS.$29.met1 sky130_gnd 1.62387e-17
+Cext_371 VSS.$3.li1 sky130_gnd 2.3568e-17
+Cext_372 VSS.$30.met1 sky130_gnd 1.62387e-17
+Cext_373 VSS.$31.met1 sky130_gnd 1.62387e-17
+Cext_374 VSS.$32.met1 sky130_gnd 1.2179e-17
+Cext_375 VSS.$33.met1 sky130_gnd 1.2179e-17
+Cext_376 VSS.$34.met1 sky130_gnd 1.62387e-17
+Cext_377 VSS.$35.met1 sky130_gnd 1.62387e-17
+Cext_378 VSS.$36.met1 sky130_gnd 1.62387e-17
+Cext_379 VSS.$37.met1 sky130_gnd 1.62387e-17
+Cext_380 VSS.$38.met1 sky130_gnd 1.62387e-17
+Cext_381 VSS.$39.met1 sky130_gnd 1.62387e-17
+Cext_382 VSS.$4.li1 sky130_gnd 2.1276e-17
+Cext_383 VSS.$40.met1 sky130_gnd 2.25407e-17
+Cext_384 VSS.$41.met1 sky130_gnd 2.61027e-17
+Cext_385 VSS.$42.met1 sky130_gnd 2.61027e-17
+Cext_386 VSS.$43.met1 sky130_gnd 4.16921e-17
+Cext_387 VSS.$5.li1 sky130_gnd 2.14469e-17
+Cext_388 VSS.$6.li1 sky130_gnd 2.11202e-17
+Cext_389 VSS.$7.li1 sky130_gnd 2.1249e-17
+Cext_390 VSS.$8.li1 sky130_gnd 2.15112e-17
+Cext_391 VSS.$9.li1 sky130_gnd 2.12621e-17
+
+*|NET sky130_gnd 0.00403797PF
+*|P (sky130_gnd B 0)
+
+* Instance Section
+X$1 OUTP.P0.nsdm INN.P0.poly TAIL.P0.nsdm sky130_gnd sky130_fd_pr__nfet_01v8
+X$2 TAIL.P1.nsdm INN.P1.poly OUTP.P0.nsdm sky130_gnd sky130_fd_pr__nfet_01v8
+X$3 OUTN.P0.nsdm INP.P0.poly TAIL.P2.nsdm sky130_gnd sky130_fd_pr__nfet_01v8
+X$4 TAIL.P3.nsdm INP.P1.poly OUTN.P0.nsdm sky130_gnd sky130_fd_pr__nfet_01v8
+.ENDS

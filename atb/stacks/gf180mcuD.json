@@ -1,0 +1,254 @@
+{
+ "name": "gf180mcuD",
+ "source": "Heights from the open PDK as published in its documentation and in KLayout-PEX. MIM plates are drawn but not traced: a net through a MIM top plate will look joined to the bottom plate.",
+ "layers": [
+  {
+   "name": "Nwell",
+   "gds": [
+    [
+     21,
+     0
+    ]
+   ],
+   "kind": "well",
+   "z": -1.2,
+   "h": 1.1,
+   "color": "#c9b98a"
+  },
+  {
+   "name": "COMP",
+   "gds": [
+    [
+     22,
+     0
+    ]
+   ],
+   "kind": "diffusion",
+   "z": 0.192,
+   "h": 0.12,
+   "color": "#6aa66a",
+   "labels": [
+    [
+     22,
+     10
+    ]
+   ],
+   "cut_by": [
+    "Poly2"
+   ]
+  },
+  {
+   "name": "Poly2",
+   "gds": [
+    [
+     30,
+     0
+    ]
+   ],
+   "kind": "poly",
+   "z": 0.32,
+   "h": 0.2,
+   "color": "#b3476f",
+   "labels": [
+    [
+     30,
+     10
+    ]
+   ]
+  },
+  {
+   "name": "Contact",
+   "gds": [
+    [
+     33,
+     0
+    ]
+   ],
+   "kind": "via",
+   "z": 0.312,
+   "h": 0.918,
+   "color": "#8e98a8",
+   "connects": [
+    "COMP",
+    "Poly2",
+    "Metal1"
+   ]
+  },
+  {
+   "name": "Metal1",
+   "gds": [
+    [
+     34,
+     0
+    ]
+   ],
+   "kind": "metal",
+   "z": 1.23,
+   "h": 0.55,
+   "color": "#5b8def",
+   "labels": [
+    [
+     34,
+     10
+    ]
+   ]
+  },
+  {
+   "name": "Via1",
+   "gds": [
+    [
+     35,
+     0
+    ]
+   ],
+   "kind": "via",
+   "z": 1.78,
+   "h": 0.6,
+   "color": "#8e98a8",
+   "connects": [
+    "Metal1",
+    "Metal2"
+   ]
+  },
+  {
+   "name": "Metal2",
+   "gds": [
+    [
+     36,
+     0
+    ]
+   ],
+   "kind": "metal",
+   "z": 2.38,
+   "h": 0.55,
+   "color": "#e0605e",
+   "labels": [
+    [
+     36,
+     10
+    ]
+   ]
+  },
+  {
+   "name": "Via2",
+   "gds": [
+    [
+     38,
+     0
+    ]
+   ],
+   "kind": "via",
+   "z": 2.93,
+   "h": 0.6,
+   "color": "#8e98a8",
+   "connects": [
+    "Metal2",
+    "Metal3"
+   ]
+  },
+  {
+   "name": "Metal3",
+   "gds": [
+    [
+     42,
+     0
+    ]
+   ],
+   "kind": "metal",
+   "z": 3.53,
+   "h": 0.55,
+   "color": "#4fb286",
+   "labels": [
+    [
+     42,
+     10
+    ]
+   ]
+  },
+  {
+   "name": "Via3",
+   "gds": [
+    [
+     40,
+     0
+    ]
+   ],
+   "kind": "via",
+   "z": 4.08,
+   "h": 0.6,
+   "color": "#8e98a8",
+   "connects": [
+    "Metal3",
+    "Metal4"
+   ]
+  },
+  {
+   "name": "Metal4",
+   "gds": [
+    [
+     46,
+     0
+    ]
+   ],
+   "kind": "metal",
+   "z": 4.68,
+   "h": 0.55,
+   "color": "#e2a33d",
+   "labels": [
+    [
+     46,
+     10
+    ]
+   ]
+  },
+  {
+   "name": "Via4",
+   "gds": [
+    [
+     41,
+     0
+    ]
+   ],
+   "kind": "via",
+   "z": 5.23,
+   "h": 0.9,
+   "color": "#8e98a8",
+   "connects": [
+    "Metal4",
+    "Metal5"
+   ]
+  },
+  {
+   "name": "Metal5",
+   "gds": [
+    [
+     81,
+     0
+    ]
+   ],
+   "kind": "metal",
+   "z": 6.13,
+   "h": 1.1925,
+   "color": "#9a6dd7",
+   "labels": [
+    [
+     81,
+     10
+    ]
+   ]
+  },
+  {
+   "name": "FuseTop",
+   "gds": [
+    [
+     75,
+     0
+    ]
+   ],
+   "kind": "other",
+   "z": 5.272,
+   "h": 0.295,
+   "color": "#b06ab3"
+  }
+ ]
+}

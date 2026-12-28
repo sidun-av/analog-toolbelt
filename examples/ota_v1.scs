@@ -1,0 +1,17 @@
+// A small OTA as the ADE netlister writes it
+simulator lang=spectre
+global 0
+parameters vdd=1.8 ibias=10u
+subckt ota INP INN OUT VDD VSS IB
+    M1 (net1 INP TAIL VSS) nch w=(4u) l=500n as=1.2p ad=1.2p ps=8.6u \
+        pd=8.6u m=(1)*(2)
+    M2 (OUT INN TAIL VSS) nch w=(4u) l=500n as=1.2p ad=1.2p ps=8.6u \
+        pd=8.6u m=(1)*(2)
+    M3 (net1 net1 VDD VDD) pch w=(8u) l=500n m=(1)*(2)
+    M4 (OUT net1 VDD VDD) pch w=(8u) l=500n m=(1)*(2)
+    M5 (TAIL IB VSS VSS) nch w=2u l=1u m=(1)*(4)
+ends ota
+I0 (inp inn out vdd! 0 ib) ota
+C0 (out 0) capacitor c=1p
+V0 (vdd! 0) vsource dc=vdd type=dc
+dcOp dc write="spectre.dc" maxiters=150 maxsteps=10000 annotate=status

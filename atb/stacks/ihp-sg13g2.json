@@ -1,0 +1,358 @@
+{
+ "name": "ihp-sg13g2",
+ "source": "Heights from the open PDK as published in its documentation and in KLayout-PEX. MIM plates are drawn but not traced: a net through a MIM top plate will look joined to the bottom plate.",
+ "layers": [
+  {
+   "name": "NWell",
+   "gds": [
+    [
+     31,
+     0
+    ]
+   ],
+   "kind": "well",
+   "z": -1.2,
+   "h": 1.1,
+   "color": "#c9b98a"
+  },
+  {
+   "name": "Activ",
+   "gds": [
+    [
+     1,
+     0
+    ]
+   ],
+   "kind": "diffusion",
+   "z": 0.0,
+   "h": 0.12,
+   "color": "#6aa66a",
+   "labels": [
+    [
+     1,
+     2
+    ]
+   ],
+   "cut_by": [
+    "GatPoly"
+   ]
+  },
+  {
+   "name": "GatPoly",
+   "gds": [
+    [
+     5,
+     0
+    ]
+   ],
+   "kind": "poly",
+   "z": 0.4,
+   "h": 0.16,
+   "color": "#b3476f",
+   "labels": [
+    [
+     5,
+     25
+    ],
+    [
+     5,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "Cont",
+   "gds": [
+    [
+     6,
+     0
+    ]
+   ],
+   "kind": "via",
+   "z": 0.12,
+   "h": 0.92,
+   "color": "#8e98a8",
+   "connects": [
+    "Activ",
+    "GatPoly",
+    "Metal1"
+   ]
+  },
+  {
+   "name": "Metal1",
+   "gds": [
+    [
+     8,
+     0
+    ]
+   ],
+   "kind": "metal",
+   "z": 1.04,
+   "h": 0.42,
+   "color": "#5b8def",
+   "labels": [
+    [
+     8,
+     25
+    ],
+    [
+     8,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "Via1",
+   "gds": [
+    [
+     19,
+     0
+    ]
+   ],
+   "kind": "via",
+   "z": 1.46,
+   "h": 0.54,
+   "color": "#8e98a8",
+   "connects": [
+    "Metal1",
+    "Metal2"
+   ]
+  },
+  {
+   "name": "Metal2",
+   "gds": [
+    [
+     10,
+     0
+    ]
+   ],
+   "kind": "metal",
+   "z": 2.0,
+   "h": 0.49,
+   "color": "#e0605e",
+   "labels": [
+    [
+     10,
+     25
+    ],
+    [
+     10,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "Via2",
+   "gds": [
+    [
+     29,
+     0
+    ]
+   ],
+   "kind": "via",
+   "z": 2.49,
+   "h": 0.54,
+   "color": "#8e98a8",
+   "connects": [
+    "Metal2",
+    "Metal3"
+   ]
+  },
+  {
+   "name": "Metal3",
+   "gds": [
+    [
+     30,
+     0
+    ]
+   ],
+   "kind": "metal",
+   "z": 3.03,
+   "h": 0.49,
+   "color": "#4fb286",
+   "labels": [
+    [
+     30,
+     25
+    ],
+    [
+     30,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "Via3",
+   "gds": [
+    [
+     49,
+     0
+    ]
+   ],
+   "kind": "via",
+   "z": 3.52,
+   "h": 0.54,
+   "color": "#8e98a8",
+   "connects": [
+    "Metal3",
+    "Metal4"
+   ]
+  },
+  {
+   "name": "Metal4",
+   "gds": [
+    [
+     50,
+     0
+    ]
+   ],
+   "kind": "metal",
+   "z": 4.06,
+   "h": 0.49,
+   "color": "#e2a33d",
+   "labels": [
+    [
+     50,
+     25
+    ],
+    [
+     50,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "Via4",
+   "gds": [
+    [
+     66,
+     0
+    ]
+   ],
+   "kind": "via",
+   "z": 4.55,
+   "h": 0.54,
+   "color": "#8e98a8",
+   "connects": [
+    "Metal4",
+    "Metal5"
+   ]
+  },
+  {
+   "name": "Metal5",
+   "gds": [
+    [
+     67,
+     0
+    ]
+   ],
+   "kind": "metal",
+   "z": 5.09,
+   "h": 0.49,
+   "color": "#9a6dd7",
+   "labels": [
+    [
+     67,
+     25
+    ],
+    [
+     67,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "TopVia1",
+   "gds": [
+    [
+     125,
+     0
+    ]
+   ],
+   "kind": "via",
+   "z": 5.58,
+   "h": 0.85,
+   "color": "#8e98a8",
+   "connects": [
+    "Metal5",
+    "TopMetal1"
+   ]
+  },
+  {
+   "name": "TopMetal1",
+   "gds": [
+    [
+     126,
+     0
+    ]
+   ],
+   "kind": "metal",
+   "z": 6.43,
+   "h": 2.0,
+   "color": "#3fb0c6",
+   "labels": [
+    [
+     126,
+     25
+    ],
+    [
+     126,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "TopVia2",
+   "gds": [
+    [
+     133,
+     0
+    ]
+   ],
+   "kind": "via",
+   "z": 8.43,
+   "h": 2.8,
+   "color": "#8e98a8",
+   "connects": [
+    "TopMetal1",
+    "TopMetal2"
+   ]
+  },
+  {
+   "name": "TopMetal2",
+   "gds": [
+    [
+     134,
+     0
+    ]
+   ],
+   "kind": "metal",
+   "z": 11.23,
+   "h": 3.0,
+   "color": "#d6679f",
+   "labels": [
+    [
+     134,
+     25
+    ],
+    [
+     134,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "MIM",
+   "gds": [
+    [
+     36,
+     0
+    ]
+   ],
+   "kind": "other",
+   "z": 5.62,
+   "h": 0.15,
+   "color": "#b06ab3"
+  }
+ ]
+}

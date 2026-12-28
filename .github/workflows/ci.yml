@@ -1,0 +1,54 @@
+name: ci
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.6", "3.9", "3.13"]
+    container: python:${{ matrix.python }}-slim
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update && apt-get install -y --no-install-recommends ngspice
+        if: matrix.python == '3.13'
+      - run: python -m unittest discover -s tests -v
+      - run: python build.py && cd /tmp && python "$GITHUB_WORKSPACE/dist/atb.pyz" view "$GITHUB_WORKSPACE/examples/pair_bad.gds" --dspf "$GITHUB_WORKSPACE/examples/pair_bad.dspf" -o /tmp/x.html
+  pages:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir site
+          python3 -m atb view examples/pair_bad.gds --dspf examples/pair_bad.dspf --title "Input pair with three mistakes" -o site/index.html
+          python3 -m atb view examples/pair_fixed.gds --dspf examples/pair_fixed.dspf --title "Input pair, fixed" -o site/fixed.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 build.py && cp skill/atb.il dist/
+      - run: gh release create "$GITHUB_REF_NAME" dist/atb.pyz dist/atb.il --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
