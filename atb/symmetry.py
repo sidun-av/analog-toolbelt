@@ -31,13 +31,19 @@ def _neighbours(layout, nets, reach):
                     gx, gy = max(p[0], q[0]) - min(p[2], q[2]), max(p[1], q[1]) - min(p[3], q[3])
                     run = -gy if 0 < gx <= reach and gy < 0 else -gx if 0 < gy <= reach and gx < 0 else 0
                     if run > geom.EPS:
-                        key = (layer.name, layout.nets[other.net].name)
+                        near = layout.nets[other.net]
+                        key = (layer.name, near.name if near.labels else "nets without a label")
                         out[key] = out.get(key, 0.0) + run
     return out
 
 
 def report(layout, a, b, swap=(), reach=1.0, limit=1.0):
     na, nb = layout.find_net(a), layout.find_net(b)
+    for w in layout.warnings:
+        print("Note: " + w)
+    if set(n.index for n in na) & set(n.index for n in nb):
+        print("%s and %s are one net in this layout: a short.  <--" % (a, b))
+        return 1
     twin = {a: b, b: a}
     for x, y in swap:
         twin[x], twin[y] = y, x

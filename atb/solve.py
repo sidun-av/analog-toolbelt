@@ -24,8 +24,8 @@ class Network(object):
         rows = {}
         for r in resistors:
             a, b = find(r.a), find(r.b)
-            if a == b or r.value <= 0:
-                continue
+            if a == b:
+                continue                  # negative values are kept: reduction in extractors makes them
             g = 1.0 / r.value
             for u, v in ((a, b), (b, a)):
                 row = rows.setdefault(u, {})
@@ -59,6 +59,8 @@ class Network(object):
                 continue
             done.add(n)
             d = diag[n]
+            if abs(d) < 1e-15 * (1.0 + sum(abs(g) for g in row.values())):
+                raise ValueError("the resistor network has no unique solution near node %s (negative resistors?)" % (n,))
             items = list(row.items())
             self.steps.append((n, d, items))
             for i, (u, gu) in enumerate(items):
@@ -106,7 +108,7 @@ class Network(object):
         out = []
         for r in self.resistors:
             a, b = self._find(r.a), self._find(r.b)
-            if a == b or r.value <= 0 or a not in v:
+            if a == b or a not in v:
                 continue
             dv = v[a] - v[b]
             out.append((dv * dv / r.value, dv / r.value, r))

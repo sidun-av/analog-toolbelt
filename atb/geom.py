@@ -36,7 +36,7 @@ def decompose(points):
     edges = []
     for (xa, ya), (xb, yb) in zip(points, points[1:] + points[:1]):
         if abs(ya - yb) > EPS:
-            edges.append((ya, yb, xa, xb) if ya < yb else (yb, ya, xb, xa))
+            edges.append((ya, yb, xa, xb, 1) if ya < yb else (yb, ya, xb, xa, -1))
     edges.sort()
     levels = []
     for y in sorted([e[0] for e in edges] + [e[1] for e in edges]):
@@ -50,12 +50,18 @@ def decompose(points):
             k += 1
         active = [e for e in active if e[1] > mid]
         cuts = []
-        for ya, yb, xa, xb in active:
+        for ya, yb, xa, xb, turn in active:
             slope = (xb - xa) / (yb - ya)
-            cuts.append((xa + (mid - ya) * slope, xa + (y0 - ya) * slope, xa + (y1 - ya) * slope))
+            cuts.append((xa + (mid - ya) * slope, xa + (y0 - ya) * slope, xa + (y1 - ya) * slope, turn))
         cuts.sort()
+        spans, winding = [], 0           # non-zero winding: a path that folds over itself stays solid
+        for c in cuts:
+            if winding == 0:
+                spans.append([c, c])
+            winding += c[3]
+            spans[-1][1] = c
         now = {}
-        for (_, l0, l1), (_, r0, r1) in zip(cuts[::2], cuts[1::2]):
+        for (_, l0, l1, _), (_, r0, r1, _) in spans:
             if max(r0 - l0, r1 - l1) < EPS:
                 continue
             if abs(l0 - l1) < EPS and abs(r0 - r1) < EPS:   # a rectangle: join it to the one below
@@ -96,8 +102,17 @@ def overlap(p, q, need_area=False):
                 continue
             pa = [(x * nx + y * ny) / length for x, y in p[4]]
             pb = [(x * nx + y * ny) / length for x, y in q[4]]
-            if min(max(pa), max(pb)) - max(min(pa), min(pb)) < margin:
+            depth = min(max(pa), max(pb)) - max(min(pa), min(pb))
+            if depth < margin:
                 return False
+            if depth < EPS:                   # they only touch here: is it a stretch or one corner?
+                line = min(max(pa), max(pb))
+                ends = []
+                for poly, along in ((p[4], pa), (q[4], pb)):
+                    t = [(y * nx - x * ny) / length for (x, y), a in zip(poly, along) if abs(a - line) < 2 * EPS]
+                    ends.append((min(t), max(t)) if t else (0.0, 0.0))
+                if min(ends[0][1], ends[1][1]) - max(ends[0][0], ends[1][0]) < EPS:
+                    return False
     return True
 
 

@@ -22,11 +22,20 @@ def pin_resistances(net, driver):
 
 
 def longest(net):
-    """Highest resistance from the port (or the first pin) to any pin: what the signal really meets."""
-    if not net.res or not net.pins:
-        return 0.0
+    """(highest resistance from the port, or the first pin, to any pin; pins with no resistive path)."""
+    if not net.pins:
+        return 0.0, []
     start = next((p[0] for p in net.pins if p[2] == "port"), net.pins[0][0])
-    return max([r for _, _, r in pin_resistances(net, start) if r != float("inf")] or [0.0])
+    if not net.res:
+        return 0.0, []
+    found = pin_resistances(net, start)
+    return (max([r for _, _, r in found if r != float("inf")] or [0.0]),
+            sorted(label for label, _, r in found if r == float("inf")))
+
+
+def warn(para):
+    for w in para.warnings:
+        print("Note: " + w)
 
 
 def net_report(para, name, driver=None, top=15):
@@ -103,7 +112,10 @@ def match_report(para, a, b, swap=(), limit=1.0):
         detail.append((va, vb, label))
     for va, vb, label in sorted(detail, key=lambda t: -abs(t[0] - t[1]))[:15]:
         add(label, va, vb, "F", base)
-    ra, rb = longest(na), longest(nb)
+    if na is nb:
+        raise ValueError("%s and %s are the same net" % (a, b))
+    warn(para)
+    (ra, cut_a), (rb, cut_b) = longest(na), longest(nb)
     add("R to the farthest pin", ra, rb, "Ohm", 0.5 * (ra + rb))
     print("%s against %s; C differences in %% of the average C total" % (na.name, nb.name))
     if na.coupling.get(nb.name):
@@ -115,11 +127,19 @@ def match_report(para, a, b, swap=(), limit=1.0):
         bad += flag
         out.append((what, va, vb, diff, "%+.2f %%" % pct, "<--" if flag else ""))
     table.show(out, ["", na.name, nb.name, "difference", "", ""], (1, 2, 3, 4))
+    for n, cut in ((na, cut_a), (nb, cut_b)):
+        if cut:
+            print("\n%s: no resistive path to %s" % (n.name, ", ".join(cut[:8])))
+    if len(cut_a) != len(cut_b) or bool(na.res) != bool(nb.res):
+        print("The two nets are not connected alike.  <--")
+        bad += 1
     return bad
 
 
 def diff_report(old, new, top=20, limit=2.0):
     """What a layout change did to the parasitics."""
+    warn(old)
+    warn(new)
     names = set(old.nets) & set(new.nets)
     gone, added = sorted(set(old.nets) - names), sorted(set(new.nets) - names)
     rows = []
@@ -129,12 +149,13 @@ def diff_report(old, new, top=20, limit=2.0):
         moves = [(k, b.coupling.get(k, 0.0) - a.coupling.get(k, 0.0)) for k in set(a.coupling) | set(b.coupling)]
         moves.append(("ground", b.cground - a.cground))
         k, dk = max(moves, key=lambda t: abs(t[1]))
-        ra, rb = longest(a), longest(b)
+        (ra, cut_a), (rb, cut_b) = longest(a), longest(b)
         pct = 100 * d / a.ctotal if a.ctotal else (100.0 if d else 0.0)
         rpct = 100 * (rb - ra) / ra if ra else (100.0 if rb else 0.0)
-        if abs(pct) >= limit or abs(rpct) >= limit or (a.ctotal and 100 * abs(dk) / a.ctotal >= limit):
+        if len(cut_a) != len(cut_b) or abs(pct) >= limit or abs(rpct) >= limit or (a.ctotal and 100 * abs(dk) / a.ctotal >= limit):
             rows.append((abs(d) + abs(dk), n, eng(a.ctotal, "F"), eng(b.ctotal, "F"), "%+.1f %%" % pct,
-                         "%s %s%s" % (k, "+" if dk > 0 else "", eng(dk, "F")), "%+.1f %%" % rpct))
+                         "%s %s%s" % (k, "+" if dk > 0 else "", eng(dk, "F")), "%+.1f %%" % rpct +
+                         (", %d pins cut off" % len(cut_b) if len(cut_b) > len(cut_a) else "")))
     rows.sort(key=lambda r: -r[0])
     print("%d nets in both, %d changed by more than %g %%" % (len(names), len(rows), limit))
     for title, items in (("Only in the old one", gone), ("Only in the new one", added)):

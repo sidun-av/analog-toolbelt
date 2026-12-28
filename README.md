@@ -118,10 +118,10 @@ the files Virtuoso already writes.
 
 | Part | Checked against |
 |---|---|
-| Resistance and RC delay | ngspice, 33 paths in extracted cells, agree to 10 digits |
+| Resistance and RC delay | ngspice, 33 paths in extracted cells, agree to 10 digits or better |
 | DSPF reading | public files written by Quantus 22.1, StarRC 2018 and 2023, Calibre xACT 2018, and KLayout-PEX |
 | 3D view with parasitics | KLayout-PEX extractions on sky130; **not yet** a commercial extraction with its GDS |
-| Corners | nine public ADE exports: with and without sweeps, corners and per-corner specs |
+| Corners | twelve public ADE exports, four of them with specs; with and without sweeps, corners and per-corner specs |
 | Operating points | public Spectre files, versions 18.1 to 25.1 |
 | Netlists | public ADE netlists for Spectre; SPICE and CDL only with small tests |
 
@@ -133,6 +133,7 @@ the files Virtuoso already writes.
   or a well edge.
 - RC delay is the Elmore delay with every other net quiet. It ranks paths; it does not replace a simulation.
 - `netdiff` does not open included files.
+- `op` reads one operating point per file, not a sweep.
 - OASIS and binary PSF are not read. Stream out GDSII; run Spectre with `-format psfascii`.
 
 ## Why these tools

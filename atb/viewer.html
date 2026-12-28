@@ -155,12 +155,14 @@ function pick(cx,cy){const w=canvas.width,h=canvas.height;gl.bindFramebuffer(gl.
 /* ---- resistance between two pins ---- */
 function solveFlow(p,a,b){const n=p.nodes.length,par=Array.from({length:n},(_,i)=>i),find=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i};
  for(const r of p.res)if(Math.abs(r[2])<1e-6)par[find(r[0])]=find(r[1]);
- const A=find(a),B=find(b),adj=new Map(),edges=[];p.res.forEach((r,i)=>{const u=find(r[0]),v=find(r[1]);if(u===v||r[2]<=0)return;const g=1/r[2];edges.push([u,v,g,i]);for(const[s,t]of[[u,v],[v,u]]){if(!adj.has(s))adj.set(s,[]);adj.get(s).push([t,g])}});
+ const A=find(a),B=find(b),adj=new Map(),edges=[];p.res.forEach((r,i)=>{const u=find(r[0]),v=find(r[1]);if(u===v)return;const g=1/r[2];edges.push([u,v,g,i]);for(const[s,t]of[[u,v],[v,u]]){if(!adj.has(s))adj.set(s,[]);adj.get(s).push([t,g])}});
  if(A===B)return{R:0,parts:[]};
  const seen=new Set([B]),q=[B];while(q.length)for(const[t]of adj.get(q.pop())||[])if(!seen.has(t)){seen.add(t);q.push(t)}if(!seen.has(A))return{R:Infinity,parts:[]};
- const nodes=[...seen].filter(i=>i!==B),x=new Float64Array(n),r=new Float64Array(n),d=new Float64Array(n),k=new Float64Array(n),z=new Float64Array(n),inv=new Float64Array(n);for(const i of nodes)inv[i]=1/adj.get(i).reduce((s,e)=>s+e[1],0);
- r[A]=1;let rz=0;for(const i of nodes){z[i]=inv[i]*r[i];d[i]=z[i];rz+=r[i]*z[i]}
- for(let it=0;it<20*nodes.length+200&&rz>1e-24;it++){let dk=0;for(const i of nodes){let s=d[i]/inv[i];for(const[t,g]of adj.get(i))if(t!==B)s-=g*d[t];k[i]=s;dk+=d[i]*s}const al=rz/dk;let nz=0;for(const i of nodes){x[i]+=al*d[i];r[i]-=al*k[i];z[i]=inv[i]*r[i];nz+=r[i]*z[i]}const be=nz/rz;rz=nz;for(const i of nodes)d[i]=z[i]+be*d[i]}
+ const off=new Map(),dg=new Map(),bk=[],put=(n,d)=>(bk[d]=bk[d]||[]).push(n);for(const u of seen)if(u!==B){const m=new Map();let s=0;for(const[t,g]of adj.get(u)){s+=g;if(t!==B)m.set(t,(m.get(t)||0)+g)}off.set(u,m);dg.set(u,s);put(u,m.size)}
+ const steps=[],done=new Set(),rhs=new Float64Array(n),x=new Float64Array(n);rhs[A]=1;
+ for(let d=0;d<bk.length;){const q=bk[d];if(!q||!q.length){d++;continue}const u=q.pop(),m=off.get(u);if(done.has(u)||m.size!==d)continue;done.add(u);const p0=dg.get(u),it=[...m];steps.push([u,p0,it]);let low=d;
+  it.forEach(([a,ga],i)=>{const ma=off.get(a);ma.delete(u);dg.set(a,dg.get(a)-ga*ga/p0);rhs[a]+=ga*rhs[u]/p0;for(let j=i+1;j<it.length;j++){const[b,gb]=it[j],v=ga*gb/p0,mb=off.get(b);ma.set(b,(ma.get(b)||0)+v);mb.set(a,(mb.get(a)||0)+v)}});for(const[a]of it){const k=off.get(a).size;put(a,k);low=Math.min(low,k)}d=low}
+ for(let k=steps.length-1;k>=0;k--){const[u,p0,it]=steps[k];let s=rhs[u];for(const[t,g]of it)s+=g*x[t];x[u]=s/p0}
  const parts=edges.map(([u,v,g,i])=>{const w=x[u]-x[v];return[w*w*g,Math.abs(w*g),i]}).sort((m,l)=>l[0]-m[0]);return{R:x[A],parts}}
 function heat(t){const c=[[.27,.5,.93],[.95,.75,.2],[.88,.2,.17]],i=t<.5?0:1,f=t<.5?t*2:t*2-1;return c[i].map((v,k)=>v+(c[i+1][k]-v)*f)}
 function flowRibbons(){const p=S.para,o=[];ribbons=new Float32Array(0);if(!p||!S.flow)return;const up=lift(),zz=n=>{let e=0;for(let i=0;i<NL;i++){const l=D.layers[i];if(l.count&&n[2]>=l.z-1e-6&&n[2]<=l.z+l.h+1e-6&&l.kind!=="via")e=up[i]}return(n[2]+e)*S.zs};

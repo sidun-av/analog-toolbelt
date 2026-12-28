@@ -10,6 +10,7 @@ class Result(object):
 
     def __init__(self, test, name):
         self.test, self.name, self.spec, self.values, self.status = test, name, "", {}, {}
+        self.missing = []            # points with an empty cell
         self.unit, self.own_specs = "", {}       # own_specs: corners that override the spec
 
     def limit(self, point):
@@ -53,13 +54,17 @@ def read(path):
             return row[i] if i is not None and i < len(row) else ""
         name, point = cell("output"), cell("point")
         key = (cell("test"), name)
-        numbers, own = {}, {}
+        numbers, own, empty = {}, {}, []
+        judged = bool(cell("spec")) or any(i < len(row) and units.si(row[i]) is not None for i in columns)
         for i, corner in columns.items():
-            v = units.si(row[i]) if i < len(row) and row[i] else None
-            failed = i < len(row) and row[i].lower() in ("eval err", "sim err", "error", "canceled")
-            if v is None and not failed:
-                continue
+            text = row[i] if i < len(row) else ""
+            v = units.si(text)
+            failed = bool(text) and v is None and (judged or "err" in text.lower())
             where = "%s %s" % (point, corner) if point and len(columns) > 1 else point or corner
+            if v is None and not failed:
+                if judged and not text and corner.lower() != "nominal":
+                    empty.append(where)
+                continue
             if point and params:
                 run.conditions.setdefault(where, {}).update(params)
             if where != corner:
@@ -73,6 +78,8 @@ def read(path):
         r = run.results.setdefault(key, Result(*key))
         r.values.update(numbers)
         r.own_specs.update(own)
+        if numbers:
+            r.missing.extend(empty)
         r.spec = cell("spec") or r.spec
         r.unit = cell("unit") or cell("units") or r.unit
     if head is None:
@@ -96,22 +103,24 @@ def read(path):
     return run
 
 
-_SPEC = re.compile(r"^(<=|>=|<|>|=|min|max|minimize|maximize|range|tol|info)?\s*(.*)$", re.I)
+_SPEC = re.compile(r"^(<=|>=|<|>|=|(?:minimize|maximize|min|max|range|tol|info)\b)?\s*(.*)$", re.I)
 
 
 def limits(spec):
     """'< 100u' -> (None, 1e-4); 'range -5m 5m' -> (-0.005, 0.005); no limit -> None."""
     m = _SPEC.match(spec.strip())
-    op, f = (m.group(1) or "").lower(), m.group(2).replace(",", " ").split()
-    v = [units.si(x) for x in f]
-    v = [x for x in v if x is not None]
-    if op in ("<", "<=", "max") and v:
-        return None, v[0]
-    if op in (">", ">=", "min") and v:
-        return v[0], None
-    if op == "range" and len(v) == 2:
+    op, text = (m.group(1) or "").lower(), m.group(2)
+    if op in ("<", "<=", "max", ">", ">=", "min"):
+        v = units.si(text)                # all of it: '0.5 * VAR("VDD")' is not 0.5
+        if v is None:
+            return None
+        return (None, v) if op in ("<", "<=", "max") else (v, None)
+    v = [units.si(x) for x in text.replace(",", " ").split()]
+    if len(v) != 2 or None in v:
+        return None
+    if op == "range":
         return min(v), max(v)
-    if op == "tol" and len(v) == 2:       # tol target percent
+    if op == "tol":                       # tol target percent
         d = abs(v[0]) * v[1] / 100.0
         return v[0] - d, v[0] + d
     return None
@@ -249,8 +258,8 @@ def report(run, before=None, near=0.1, markdown=None):
             if earlier is None:
                 old = "new"
             else:
-                _, bv, bm = earlier
-                old = "%s %s" % (num(bv, r.unit), "fixed" if bm < 0 <= m else "BROKE" if m < 0 <= bm else
+                bp, bv, bm = earlier
+                old = "%s %s" % (num(bv, r.unit), "point gone" if bp not in r.values else "fixed" if bm < 0 <= m else "BROKE" if m < 0 <= bm else
                                  "same" if abs(m - bm) < 0.005 else "better" if m > bm else "worse")
         rows.append((m, ["FAIL" if m < 0 else "near" if m < near else "ok", r.test, r.name, spec,
                          num(value, r.unit), "%+.0f %%" % (100 * m) if m > float("-inf") else "-",
@@ -283,4 +292,12 @@ def report(run, before=None, near=0.1, markdown=None):
             fh.write("| " + " | ".join(h or "Result" for h in head) + " |\n" + "|---" * len(head) + "|\n")
             for _, r in rows:
                 fh.write("| " + " | ".join(str(c).replace("|", "\\|") for c in r) + " |\n")
-    return fails + len(broken)
+    holes = [r for r in run.results.values() if r.missing and (r.spec or r.own_specs)]
+    if holes:
+        print("\nEmpty cells, not judged: " + ", ".join("%s at %s" % (r.name, ", ".join(r.missing[:4])) for r in holes[:10]))
+    if before is not None:
+        gone = sorted(set(p for r in before.results.values() for p in r.values) - points)
+        if gone:
+            print("\nPoints of the earlier run that are missing now: " + ", ".join(gone[:12]))
+            holes = holes or gone
+    return fails + len(broken) + len(holes) + len(unread)

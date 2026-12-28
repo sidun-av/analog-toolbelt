@@ -8,6 +8,16 @@ from atb.units import eng
 _TOKEN = re.compile(r'"((?:[^"\\]|\\.)*)"|([()])|([^\s()"]+)')
 
 
+def _common(names):
+    """The text all names start with."""
+    names = list(names)
+    a, b = min(names), max(names)
+    k = 0
+    while k < min(len(a), len(b)) and a[k] == b[k]:
+        k += 1
+    return a[:k]
+
+
 def read_psf(path):
     """{instance: (type, {field: value})}"""
     with open(path, "rb") as fh:
@@ -36,6 +46,8 @@ def read_psf(path):
             if tokens[i] == (name, "w"):
                 return i + 1
         return None
+    if section("SWEEP") is not None:      # one entry per device and point; the last would hide the others
+        raise ValueError("%s holds a sweep; op reads one operating point per file" % path)
     types, i = {}, section("TYPE")
     ends = ("SWEEP", "TRACE", "VALUE", "END")
     while i is not None and i < n and not (tokens[i][1] == "w" and tokens[i][0] in ends):
@@ -97,9 +109,9 @@ def devices(path):
 
 def report(paths, need=0.05, ignore=(), quiet_current=1e-9):
     """The worst point of every device over all files given (one file per corner)."""
-    worst, count, broken = {}, {}, set()
+    worst, count, broken, off = {}, {}, set(), {}
     files = [os.path.dirname(p) if os.path.basename(p).startswith("dcOp") and os.path.dirname(p) else p for p in paths]
-    prefix = os.path.commonprefix(files) if len(files) > 1 else ""
+    prefix = _common(files) if len(files) > 1 else ""
     prefix = prefix[:prefix.rfind("/") + 1]
     skip = [re.compile(x) for x in ignore]
     seen = 0
@@ -109,7 +121,10 @@ def report(paths, need=0.05, ignore=(), quiet_current=1e-9):
             if room != room:
                 broken.add(name)
                 continue
-            if abs(ids) < quiet_current or any(x.search(name) for x in skip):
+            if any(x.search(name) for x in skip):
+                continue
+            if abs(ids) < quiet_current:
+                off.setdefault(name, []).append(label[len(prefix):] or label)
                 continue
             count[name] = count.get(name, 0) + (room < need)
             if name not in worst or room < worst[name][0]:
@@ -121,9 +136,17 @@ def report(paths, need=0.05, ignore=(), quiet_current=1e-9):
           (len(worst), len(paths), len(bad), eng(need, "V")))
     if broken:
         print("No numbers (nan) for: " + ", ".join(sorted(broken)[:12]))
+    dropped = sorted(n for n in off if n in worst)
+    if dropped:
+        print("Off in some corners, on in others: " +
+              ", ".join("%s (off in %s)" % (n, ", ".join(off[n][:3])) for n in dropped[:12]) + "  <--")
+    dead = sorted(n for n in off if n not in worst)
+    if dead:
+        print("Below %s everywhere: %s%s" % (eng(quiet_current, "A"), ", ".join(dead[:12]),
+                                             " and %d more" % (len(dead) - 12) if len(dead) > 12 else ""))
     if bad:
         print("")
         table.show([(n, eng(room, "V"), v[1], eng(v[2], "V"), eng(v[3], "A"), "%.1f" % v[4] if v[4] else "-",
                      "%d of %d" % (count[n], len(paths)), v[5]) for room, n, v in bad],
                    ["device", "vds-vdsat", "region", "vgs-vth", "id", "gm/id", "corners", "worst in"], (1, 3, 4, 5, 6))
-    return len(bad)
+    return len(bad) + len(dropped) + len(broken)

@@ -137,9 +137,11 @@ def read(path):
         raise ValueError("this is OASIS; please stream out GDSII")
     if data[2:4] != b"\x00\x02":
         raise ValueError("not a GDSII file")
-    lib, cell, el = Library(), None, None
+    lib, cell, el, complete = Library(), None, None, False
     for kind, body in _records(data):
-        if kind == 0x03:                                   # UNITS
+        if kind == 0x04:                                   # ENDLIB
+            complete = True
+        elif kind == 0x03:                                 # UNITS
             lib.dbu = _real8(body[8:16]) * 1e6
         elif kind == 0x06:                                 # STRNAME
             name = body.rstrip(b"\0").decode("latin-1")
@@ -179,6 +181,8 @@ def read(path):
         elif kind == 0x11:                                 # ENDEL
             _finish(cell, el)
             el = None
+    if not complete:
+        raise ValueError("%s ends too early (no ENDLIB); the stream-out or the copy did not finish" % path)
     return lib
 
 

@@ -373,7 +373,7 @@ class Netlists(Temp):
         text = 'simulator lang=spectre\ninclude "m/models.scs" section=%s\nI1 (a b) buf\ntran tran stop=%s\n'
         changes, _ = netlist.compare(netlist.read(self.file("a.scs", text % ("tt", "1u"))),
                                      netlist.read(self.file("b.scs", text % ("ss", "1000n"))))
-        self.assertEqual([c[1:] for c in changes], [("setup", "include m/models.scs", "sections: tt -> ss")])
+        self.assertEqual([c[1:] for c in changes], [("setup", "include m/models.scs", "tt -> ss")])
 
     def test_cdl_slash_and_order(self):
         a = self.file("a.cdl", ".SUBCKT t A B\nXI0 A B / inv\nMM1 A B VSS VSS nch W=1u L=60n\n.ENDS\n")
@@ -442,6 +442,128 @@ class OperatingPoints(Temp):
         code, _, err = self.run_cli("op", path)
         self.assertEqual(code, 2)
         self.assertIn("psfascii", err)
+
+
+class Regressions(Temp):
+    """Each of these once gave a wrong answer without a warning."""
+
+    def differ(self, a, b, ext=".sp"):
+        x, y = netlist.read(self.file("x" + ext, a)), netlist.read(self.file("y" + ext, b))
+        return netlist.compare(x, y, netlist.DERIVED)
+
+    def test_netlist_values(self):
+        for a, b in (("R1 a b 1meg", "R1 a b 1"), ("C1 a b 10pf", "C1 a b 10uf"), ("R1 a b 1p", "R1 a b 1"),
+                     ("R1 a b rpoly 1k", "R1 a b rpoly 5k"), (".lib 'm.lib' tt\nR1 a b 1", ".lib 'm.lib' ff\nR1 a b 1"),
+                     (".temp 27\nR1 a b 1", ".temp 125\nR1 a b 1"),
+                     ("XI0 inv $PINS A=a Y=b", "XI0 inv $PINS A=b Y=a")):
+            self.assertTrue(self.differ("* t\n" + a + "\n", "* t\n" + b + "\n")[0], (a, b))
+        self.assertEqual(self.differ("R1 a b 1MEG\nC1 a b 10PF\n", "R1 a b 1e6\nC1 a b 10p\n"), ([], []))
+
+    def test_spectre_values(self):
+        head = "simulator lang=spectre\n"
+        for a, b in (("M1 (a b c d) n w=1u*nf", "M1 (a b c d) n w=1n*nf"), ("M1 (a b c d) n w=2u*nf", "M1 (a b c d) n w=2u*mult"),
+                     ("XF (a b) resistor r=1k", "XF (a b) resistor r=9k"), ("I1 (a b) sp", "I1 (b a) sp"),
+                     ("R1 (a b) resistor r=1M", "R1 (a b) resistor r=1m"),
+                     ("I1 (a b) x\nmodel rm resistor rsh=100", "I1 (a b) x\nmodel rm resistor rsh=900"),
+                     ("I1 (a b) x\nic a=0", "I1 (a b) x\nic a=1.8"),
+                     ("I1 (a b) x\nparameters Cl=1p cl=5p", "I1 (a b) x\nparameters Cl=9p cl=5p")):
+            self.assertTrue(self.differ(head + a + "\n", head + b + "\n", ".scs")[0], (a, b))
+
+    def test_supplies_are_never_just_renamed(self):
+        for a, b in (("vdd!", "vddh!"), ("0", "net5")):
+            text = "simulator lang=spectre\nsubckt t in out\nM0 (out in %s %s) p w=1u\nends t\n"
+            changes, renames = self.differ(text % (a, a), text % (b, b), ".scs")
+            self.assertEqual((len(changes), renames), (2, []))
+
+    def test_same_name_in_two_branches(self):
+        s = netlist.read(self.file("i.scs", "simulator lang=spectre\nif (x > 1) {\nR1 (a b) resistor r=1\n} else {\n"
+                                            "R1 (a b) resistor r=2\n}\n"))
+        self.assertEqual(len(s[netlist.TOP].insts), 2)
+
+    def test_negative_resistors(self):
+        def r(*items):
+            return [dspf.R(str(i), a, b, float(v), "", 0) for i, (a, b, v) in enumerate(items)]
+        self.assertAlmostEqual(solve.Network(r(("a", "b", 100), ("b", "c", -5)), "c").resistance("a"), 95)
+        self.assertAlmostEqual(solve.Network(r(("a", "b", 100), ("a", "b", -500)), "b").resistance("a"), 125)
+        with self.assertRaises(ValueError):
+            solve.Network(r(("a", "b", 100), ("a", "b", -100)), "b")
+
+    def test_match_sees_a_pin_that_is_cut_off(self):
+        path = self.file("m.dspf", "*|NET A 0\n*|P (A B 0 0 0)\n*|I (M1:g M1 g I 0 0 0)\n*|I (M4:g M4 g I 0 0 0)\n"
+                                   "R1 A M1:g 200\nR2 A M4:g 200\nC1 A 0 1f\n*|NET B 0\n*|P (B B 0 0 0)\n"
+                                   "*|I (M2:g M2 g I 0 0 0)\n*|I (M3:g M3 g I 0 0 0)\nR3 B M2:g 200\nC2 B 0 1f\n")
+        code, out, _ = self.run_cli("match", path, "A", "B")
+        self.assertEqual(code, 1)
+        self.assertIn("B: no resistive path to M3:g", out)
+
+    def test_dspf_details(self):
+        p = dspf.read(self.file("g.dspf", "*|GROUND_NET VSS\n*|NET A 0\n*|I (M10:g M10 g I 0 0 0)\nR1 A M10:g 100$layer=m1\n"
+                                          "C1 A\n* a comment in between\n+ VSS:1 1f\n*|NET VSS 0\n*|S (VSS:1 0 0)\n"))
+        self.assertAlmostEqual(p.nets["A"].cground, 1e-15)
+        self.assertEqual((p.res[0].value, p.res[0].layer), (100.0, "m1"))
+        with self.assertRaises(ValueError):
+            p.pin(p.nets["A"], "M1")
+
+    def test_goals_and_expressions_are_not_limits(self):
+        for spec in ("minimize 1m", "maximize 60", "info", '> VAR("VDD") - 0.1', '< 0.5 * VAR("VDD")'):
+            self.assertIsNone(corners.limits(spec), spec)
+        self.assertEqual(corners.limits("max 60"), (None, 60))
+        self.assertEqual(corners.limits("> 60 dB"), (60, None))
+        self.assertEqual(corners.limits("< -2.31"), (None, -2.31))
+        self.assertGreater(corners.margin(-3.0, (None, -2.31)), 0)
+
+    def test_missing_corners_are_reported(self):
+        head = "Test,Output,Spec,Weight,Pass/Fail,Min,Max,C0,C1\n"
+        old, new = self.file("o.csv", head + "ac,Gain,> 60,,,,,50,70\n"), self.file("n.csv", head + "ac,Gain,> 60,,,,,,70\n")
+        code, out, _ = self.run_cli("corners", new, "--before", old)
+        self.assertEqual(code, 1)
+        self.assertIn("Gain at C0", out)
+        self.assertIn("point gone", out)
+        self.assertNotIn("fixed", out)
+        self.assertEqual(self.run_cli("corners", self.file("s.csv", head + "ac,Gain,> 60,,,,,sim error,70\n"))[0], 1)
+
+    def test_a_device_that_turns_off(self):
+        dead = (PSF % "0.4").replace("1e-05\n0.6", "5e-10\n0.1")
+        code, out, _ = self.run_cli("op", self.file("tt.info", PSF % "0.4"), self.file("ss.info", dead))
+        self.assertEqual(code, 1)
+        self.assertRegex(out, r"Off in some corners.*I0\.M1 \(off in ss\.info\)")
+        self.assertEqual(self.run_cli("op", self.file("a.info", PSF % "0.4"), "--need", "50mv")[0], 2)
+
+    def test_swept_operating_points_are_refused(self):
+        path = self.file("sw.info", (PSF % "0.4").replace("\nVALUE", '\nSWEEP\n"vin" "V"\nVALUE', 1))
+        code, _, err = self.run_cli("op", path)
+        self.assertEqual(code, 2)
+        self.assertIn("sweep", err)
+
+    def test_symmetry_of_shorted_and_unlabelled_nets(self):
+        path = os.path.join(self.dir, "s.gds")
+        m1 = (68, 20)
+        wires = [(m1, box(-10, 0, -5, 1)), (m1, box(5, 0, 10, 1))]
+        labels = [((68, 5), -9, 0.5, "P"), ((68, 5), 9, 0.5, "N")]
+        gds.write(path, {"t": {"polys": wires + [(m1, box(-10, 1.3, -5, 2)), (m1, box(5, 1.3, 10, 2))], "texts": labels}})
+        self.assertEqual(self.run_cli("symmetry", path, "P", "N", "--stack", "sky130")[0], 0)
+        gds.write(path, {"t": {"polys": wires + [(m1, box(-10, 0.5, 10, 0.8))], "texts": labels}})
+        code, out, _ = self.run_cli("symmetry", path, "P", "N", "--stack", "sky130")
+        self.assertEqual(code, 1)
+        self.assertIn("a short", out)
+
+    def test_geometry_corner_cases(self):
+        a, b = [(0, -1), (1, 0), (0, 1), (-1, 0)], [(2, -1), (3, 0), (2, 1), (1, 0)]
+        self.assertFalse(any(geom.overlap(p, q) for p in geom.decompose(a) for q in geom.decompose(b)))
+        half = geom.piece([(0, 0), (2, 0), (0, 2)]), geom.piece([(2, 0), (2, 2), (0, 2)])
+        self.assertTrue(geom.overlap(*half))                   # two triangles sharing a slanted edge
+        turn = gds._path_polygon([(0, 0), (10, 0), (10, 1), (0, 1)], 2, 0, 0, 0)
+        self.assertAlmostEqual(sum(abs(geom.area(p[4])) for p in geom.decompose(turn)), 33, places=6)
+
+    def test_truncated_gds(self):
+        with open(os.path.join(EX, "pair_bad.gds"), "rb") as fh:
+            data = fh.read()
+        path = os.path.join(self.dir, "cut.gds")
+        with open(path, "wb") as fh:
+            fh.write(data[:-4])
+        code, _, err = self.run_cli("view", path)
+        self.assertEqual(code, 2)
+        self.assertIn("too early", err)
 
 
 if __name__ == "__main__":

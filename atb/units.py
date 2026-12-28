@@ -9,21 +9,21 @@ _SI = {"T": 1e12, "G": 1e9, "M": 1e6, "K": 1e3, "k": 1e3, "%": 1e-2, "m": 1e-3, 
 _NUM = re.compile(r"^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*(\S*)\s*$")
 
 
+_UNIT = r"(?:Hz|V|A|s|sec|F|H|Ohms?|\u03a9|W|S|C|K|dB\w*|deg\w*|rad|bits?|LSB|%|VAR)?"
+_SI_SUFFIX = re.compile(r"^([TGMKkmu\u00b5\u03bcnpfa])?" + _UNIT + r"(?:/\S+|\^\S+)?$")
+_PLAIN_UNIT = re.compile(r"^(?:Hz|V|A|s|sec|F|H|Ohms?|\u03a9|W|S|C|dB\w*|deg\w*|rad|bits?|LSB|%)(?:/\S+)?$")
+_SPICE_SUFFIX = re.compile(r"^(t|g|meg|x|k|mil|m|u|n|p|f|a)?(?:ohms?|v|a|f|h|s|hz|m)?$")
+
+
 def spice(text):
     """'12.5f' -> 1.25e-14, SPICE rules (case-insensitive, 'meg' is mega). None if not a number."""
     m = _NUM.match(text)
     if not m:
         return None
-    value, suffix = float(m.group(1)), m.group(2).lower()
+    suffix = _SPICE_SUFFIX.match(m.group(2).lower())
     if not suffix:
-        return value
-    if not suffix[0].isalpha():
         return None
-    if suffix.startswith("meg"):
-        return value * 1e6
-    if suffix.startswith("mil"):
-        return value * 25.4e-6
-    return value * _SPICE.get(suffix[0], 1.0)
+    return float(m.group(1)) * _SPICE.get(suffix.group(1), 1.0)
 
 
 def si(text):
@@ -32,18 +32,11 @@ def si(text):
     if not m:
         return None
     value, suffix = float(m.group(1)), m.group(2)
-    if not suffix:
+    # "1 F" is a farad and "1f" is femto; a lone prefix letter wins over a unit, as in ADE.
+    if not suffix or (_PLAIN_UNIT.match(suffix) and suffix not in _SI):
         return value
-    if suffix == "%":
-        return value
-    if not (suffix[0].isalpha() or suffix[0] in _SI or suffix[0] == "\u03a9"):
-        return None
-    # A lone unit such as "m" is ambiguous; a prefix wins, as in ADE.
-    if suffix in ("dB", "dBm", "deg", "degree", "degrees", "Hz", "V", "A", "s", "F", "Ohm", "Ohms", "W", "C"):
-        return value
-    if len(suffix) == 1 or re.match(r"^.(Hz|V|A|s|F|Ohms?|W|H|S|\u03a9|V/.*|A/.*)", suffix):
-        return value * _SI.get(suffix[0], 1.0)
-    return value
+    m = _SI_SUFFIX.match(suffix)
+    return value * _SI[m.group(1)] if m and m.group(1) else None
 
 
 def eng(value, unit="", digits=4):

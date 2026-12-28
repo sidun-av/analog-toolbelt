@@ -59,7 +59,7 @@ class Parasitics(object):
             return name
         hits = [p for p in net.pins if name in (p[1], p[0])]
         if not hits:
-            hits = [p for p in net.pins if p[1].lower().startswith(name.lower())]
+            hits = [p for p in net.pins if p[1].split(":")[0].lower() == name.lower()]
         nodes = sorted(set(p[0] for p in hits))
         if len(nodes) == 1:
             return nodes[0]
@@ -80,6 +80,9 @@ def _lines(path):
                 continue
             if line.startswith("*+") and pending is not None and pending.startswith("*|"):
                 pending += " " + line[2:]
+                continue
+            if not line.strip() or (line[:1] == "*" and line[:2] != "*|"):
+                yield number, line        # a comment does not end the element it interrupts
                 continue
             if pending is not None:
                 yield start, pending
@@ -169,6 +172,9 @@ def read(path):
             continue
         # Node names may start with "$" too (KLayout), so a comment can only begin after the value.
         f = s.split()
+        if kind in "RC" and len(f) > 3 and "$" in f[3]:       # 'R1 a b 100$layer=m1'
+            value, _, rest = f[3].partition("$")
+            f[3:4] = [value, "$" + rest]
         cut = next((i for i in range(4, len(f)) if f[i][0] == "$" and (kind in "RC" or "=" in f[i])), len(f))
         comment = " ".join(f[cut:])
         f = f[:cut]
@@ -280,8 +286,11 @@ def _finish(p):
         net = get(owner(r.a))
         net.res.append(r)
         net.nodes.update((r.a, r.b))
+    def grounded(n):
+        return n in p.grounds or owner(n) in p.grounds     # VSS:12 is as much ground as VSS
+
     for c in p.caps:
-        a_gnd, b_gnd = c.a in p.grounds, c.b in p.grounds
+        a_gnd, b_gnd = grounded(c.a), grounded(c.b)
         na, nb = None if a_gnd else get(owner(c.a)), None if b_gnd else get(owner(c.b))
         if na is not None:
             na.nodes.add(c.a)
