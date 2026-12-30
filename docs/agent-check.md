@@ -17,7 +17,7 @@ not work, and here is the message" is the result we need.
 ## 2. Get the files
 
 ```sh
-git clone --depth 1 --branch feat/pointer https://github.com/sidun-av/analog-toolbelt.git
+git clone --depth 1 https://github.com/sidun-av/analog-toolbelt.git
 cd analog-toolbelt
 python3 -m unittest discover -s tests      # Python 3.6 or later, nothing to install; ends with OK
 ```
