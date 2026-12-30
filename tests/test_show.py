@@ -137,7 +137,8 @@ class Show(unittest.TestCase):
         self.fails('atbShow("M5" ?cell "ota")', "old/ota/schematic", "lib/ota/schematic", '"lib/cell"')
         self.assertIn("old/ota/schematic", self.v.run('atbShow("M5" ?cell "old/ota")'))
         self.v.windows.remove(twin)
-        self.v.windows.append(Obj(cellView=self.v.windows[0].cellView, view=[[0, 0], [9, 9]]))
+        cv = self.v.windows[0].cellView
+        self.v.windows.append(Obj(cellView=cv, displayCellView=cv, view=[[0, 0], [9, 9]]))
         self.v.run('atbShow("M5" ?cell "ota")')           # the same cellview twice is no question
 
     def test_a_supply_net_does_not_freeze_the_window(self):
@@ -269,9 +270,8 @@ class Show(unittest.TestCase):
 
     def test_editing_in_place(self):
         w = self.v.current = self.v.open("top", "layout", [("|I0", 100, 100, "ota")])
-        w.edited = self.v.open("ota", "layout", [("|M5", 1, 1, "nch")]).cellView
+        self.v.edit_in_place(w, self.v.open("ota", "layout", [("|M5", 1, 1, "nch")]).cellView, (100, 100))
         self.v.windows.pop()
-        w.at = (100, 100)
         self.assertIn("lib/ota/layout, colour 1; it is edited in place inside top", self.v.run('atbShow("M5")'))
         self.assertIs(self.v.sets[-1].cellView, w.edited)
         self.assertEqual(self.items("rect"), [("rect", [[1, 1], [2, 2]])], "marked in the coordinates of the edited cell")
@@ -283,7 +283,7 @@ class Show(unittest.TestCase):
         for call in ('atbShow("I0" ?cell "top")', 'atbShow(list(100:100 101:101) ?cell "top")', 'atbShowFit(?cell "top")'):
             w.view = [[0, 0], [10, 10]]
             self.assertNotIn("in place", self.v.run(call))     # the cell around it, in its own coordinates
-            self.assertIs(self.v.sets[-1].cellView, w.cellView)
+            self.assertIs(self.v.sets[-1].cellView, w.displayCellView)
             self.assertTrue(97 < w.view[0][0] < 101 < w.view[1][0] < 104, (call, w.view))
         self.assertNotIn("DOES NOT", self.v.run('atbShowTest()'))
 

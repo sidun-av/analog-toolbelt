@@ -2,14 +2,15 @@
 
 You are asked to check one SKILL file, `skills/virtuoso-pointer/atb_show.il`, in a real Cadence Virtuoso, fix what
 fails, and report. It lets an agent mark a device, a net or an area in the designer's open schematic or layout window.
-So far it has run only in two stand-in SKILL interpreters, never in Virtuoso. **Expect faults.** An honest "this line
-does not work, and here is the message" is the result we need.
+It works in Virtuoso IC25.1, where this check found one fault that the stand-in tests had let through. Any other version
+is new ground, and so is everything under "Not checked yet" in `docs/pointer-acceptance.md`. An honest "this line does
+not work, and here is the message" is the result we need.
 
 ## 1. Before you start
 
 - A Virtuoso that the user is licensed to run, with Cadence's own licence check in place. If the installation has been
   patched to get around that check, stop and tell the user.
-- Written for IC23.1. Other versions are useful too: say which one it was.
+- Any version. IC25.1 is done; IC23.1 and IC6.1.8 would be the most useful next.
 - A session with a display, and an open CIW. `virtuoso -nograph` has no windows, so it proves nothing here.
 - The user's permission to load a SKILL file there and to pass on the text of the report.
 
@@ -112,7 +113,7 @@ report cannot see that, so someone has to look. Then `atbShowClear()`: all of it
 | `atbShowList()` | returns both marks |
 | move `M0`, then `atbShowRedraw()` | frame and note follow it |
 | `atbShow("zz")`, `atbShow("net:zz")` | each refused with a sentence, nothing drawn |
-| open another cell in the window and return | marks are still there, or `atbShowRedraw()` brings them back |
+| open another cell in the window and return | the marks are gone, and `atbShowRedraw()` brings them back |
 | `atbShowClear()` | all marks are gone |
 
 **D. If you can.** Layout, edit in place, arrays such as `M1<0:3>` and buses such as `D<3:0>`: steps 7 to 9 of
@@ -133,13 +134,14 @@ report cannot see that, so someone has to look. Then `atbShowClear()`: all of it
 
 `undefined function atbShow` means only that Virtuoso was restarted: load the file again.
 
-Where to look first, because the stand-ins could not prove it:
+Where to look first in another version:
 
 | Suspect | Why |
 |---|---|
 | `geAddHilightLabel` | eight arguments, and the font and justification names must be known to Virtuoso |
 | layers `y1` to `y9`, purpose `drawing` | they come from the technology or the default display file |
 | `errset.errset` | the shape of the error list decides what our messages say |
+| `win~>displayCellView` | the cell that the window shows; while a cell is edited in place, `win~>cellView` is the edited one |
 | `hiRaiseWindow`, `hiZoomIn`, `geEditToWindowPoint` | they depend on the window and on edit in place |
 
 ## 7. Finish

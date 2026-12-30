@@ -142,8 +142,8 @@ To set it up, copy the folder [`skills/virtuoso-pointer`](skills/virtuoso-pointe
 (it is `virtuoso-pointer.zip` in Releases). The agent finds in it what to load and what to call. Without an agent, type
 `load("/path/to/atb_show.il")` in the CIW.
 
-**This has not been run in Virtuoso yet**, only against a stand-in for its windows. `atbShowTest()` on an open window
-of a scratch cell takes a second: it tries the Virtuoso functions one by one and then the tool itself, says what works
+It has been run in Virtuoso IC25.1, in a schematic, in a layout and with a cell edited in place; other versions are
+untried. `atbShowTest()` on an open window of a scratch cell takes a second: it tries the Virtuoso functions one by one and then the tool itself, says what works
 in your version and, where something does not, Virtuoso's own message. The report has no names from your design.
 [docs/pointer-acceptance.md](docs/pointer-acceptance.md) is the longer check, five minutes by eye. Either is welcome
 as an issue.
@@ -158,7 +158,7 @@ as an issue.
 | 3D view with parasitics | KLayout-PEX extractions on sky130; **not yet** a commercial extraction with its GDS |
 | Corners | twelve public ADE exports, four of them with specs; with and without sweeps, corners and per-corner specs |
 | Operating points | public Spectre files, versions 18.1 to 25.1 |
-| Pointing in Virtuoso | two independent SKILL interpreters with stub windows, and virtuoso-bridge 1.1.3; **not yet** Virtuoso |
+| Pointing in Virtuoso | Virtuoso IC25.1: schematic, layout, edit in place, arrays, a bus; **not yet** a layout made by Layout XL, mosaics, or virtuoso-bridge with a real Virtuoso behind it |
 | Netlists | public ADE netlists for Spectre; SPICE and CDL only with small tests |
 
 ## Limits worth knowing

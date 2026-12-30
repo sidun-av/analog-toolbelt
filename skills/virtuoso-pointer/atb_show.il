@@ -54,7 +54,7 @@ procedure(atbFits(cv view cell)
 ;; edited one comes first, the one around it when it is asked for by name.
 procedure(atbCv(win view cell)
   let((shown edited)
-    shown = win~>cellView
+    shown = win~>displayCellView                 ; while a cell is edited in place, win~>cellView is that cell
     edited = when(shown car(errset(geGetEditCellView(win) nil)))
     cond(
       (atbFits(edited view cell) edited)
@@ -193,7 +193,7 @@ procedure(atbDrawText(set x y text height)
 )
 
 procedure(atbViewHeight(win)
-  let(((view car(errset(hiGetViewBBox(win) nil)) || win~>cellView~>bBox))
+  let(((view car(errset(hiGetViewBBox(win) nil)) || win~>displayCellView~>bBox))
     abs(yCoord(cadr(view)) - yCoord(car(view)))
   )
 )
@@ -235,7 +235,7 @@ procedure(atbErase(mark)
 
 ;; The window counts in the coordinates of the cell it shows, also while a cell inside it is edited in place.
 procedure(atbZoomTo(win cv box)
-  when(cv != win~>cellView
+  when(cv != win~>displayCellView
     box = atbUnion(list(mapcar(lambda((p) geEditToWindowPoint(win p)) box)))
   )
   hiZoomIn(win box)
@@ -280,7 +280,7 @@ procedure(atbMark(win cv target note color zoom)
     setarray(atbMarks atbPlace(cv) append(marks list(mark)))
     hiRedraw(win)
     sprintf(nil "marked in %s, colour %d%s%s%s%s" atbPlace(cv) mark->color caddr(found)
-      if(cv == win~>cellView "" strcat("; it is edited in place inside " win~>cellView~>cellName))
+      if(cv == win~>displayCellView "" strcat("; it is edited in place inside " win~>displayCellView~>cellName))
       if(mark->sure "" "; Virtuoso does not confirm the frame, ask whether it is there")
       if(mark->mute "; the note could not be drawn, say it in the chat" ""))
   )

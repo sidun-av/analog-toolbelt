@@ -31,7 +31,7 @@ EOF
 | `atbShow("net:VOUT1" ?note "...")` | a net |
 | `atbShow(list(1.2:3.4 5.6:7.8) ?note "...")` | an area, in the coordinates of the cell |
 | `?view "layout"`, `?cell "ota"`, `?cell "lib/ota"` | which window, when several are open |
-| `?color 3` | 1 to 9; without it every mark gets the next free one |
+| `?color 3` | 1 to 9; without it every mark gets the next free one; 6 and 8 can look alike |
 | `?zoom nil` | leave the view where it is; a hidden window then stays hidden |
 | `atbShowFit()` | zoom to all marks |
 | `atbShowRedraw()` | draw them again after moving through the hierarchy or editing |

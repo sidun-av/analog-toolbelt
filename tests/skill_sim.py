@@ -9,8 +9,8 @@ import re
 
 TOKEN = re.compile(r'''\s+|;[^\n]*|(?P<str>"(?:[^"\\]|\\.)*")|(?P<num>\d+\.\d+|\d+)|(?P<key>[?@][A-Za-z]\w*)
     |(?P<id>[A-Za-z_]\w*)|(?P<op>->|~>|\.(?=[A-Za-z])|==|!=|<=|>=|&&|\|\||[-+*/<>=!:'()])''', re.X)
-ATTRIBUTES = set("libName cellName viewName cellView cellViewType bBox instances nets shapes name figs term pins fig "
-                 "objType points enable modifiedButNotSaved".split())
+ATTRIBUTES = set("libName cellName viewName cellView displayCellView cellViewType bBox instances nets shapes name figs "
+                 "term pins fig objType points enable modifiedButNotSaved".split())
 LEVELS = [["="], [":"], ["||"], ["&&"], ["==", "!="], ["<", "<=", ">", ">="], ["+", "-"], ["*", "/"]]
 
 
@@ -522,9 +522,15 @@ class Virtuoso(Skill):
                  instances=[Obj(name=n, bBox=[[x, y], [x + 1, y + 1]], libName="lib", cellName=m)
                             for n, x, y, m in instances] or None)
         cv.nets = [Obj(name=n, figs=list(figs) or None, term=None) for n, figs in nets] or None
-        w = Obj(cellView=cv, view=[[0, 0], [100, 100]], edited=None, at=(0, 0))
+        w = Obj(cellView=cv, displayCellView=cv, view=[[0, 0], [100, 100]], edited=None, at=(0, 0))
         self.windows.append(w)
         return w
+
+    @staticmethod
+    def edit_in_place(w, cv, at):
+        """As Virtuoso IC25.1 does it: while a cell is edited in place, the window's cellView is the edited cell, and
+        only displayCellView is still the cell that the window shows and counts its coordinates in."""
+        w.edited, w.cellView, w.at = cv, cv, at
 
 
 def wire(*points):
