@@ -1,8 +1,10 @@
+import base64
 import contextlib
 import io
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -272,6 +274,22 @@ class Example(Temp):
             page = fh.read()
         self.assertNotIn("{{", page)
         self.assertNotRegex(page, r"(src|href)=[\"']?https?:")   # it must work with no network
+
+    def test_the_page_gets_every_shape_once(self):
+        ell = [(0, 0), (3, 0), (3, 1), (1, 1), (1, 3), (0, 3)]
+        polys = [((68, 20), [(5, 5), (6, 5), (6, 8), (5, 8)]), ((68, 20), ell), ((69, 20), [(0, 9), (1, 8), (2, 9), (1, 10)])]
+        data = view.payload(nets.Layout(stack.load("sky130"), polys, []), "t")
+        boxes, geo = [struct.unpack("<%di" % (len(b) // 4), b)
+                      for b in (base64.b64decode(data[k]) for k in ("boxes", "geo"))]
+        cx, cy = data["center"]
+        self.assertEqual([round(v * 1e-4 + c, 3) for v, c in zip(boxes[3:], (cx, cy, cx, cy))], [5, 5, 6, 8])
+        rings, i = [], 0
+        while i < len(geo):
+            rings.append(geo[i + 2])
+            pieces, i = geo[i + 3], i + 5 + 2 * geo[i + 2]
+            for _ in range(pieces):
+                i += 1 + 2 * geo[i]
+        self.assertEqual((len(boxes), sorted(rings)), (7, [4, 6]))      # a rotated square is not a box
 
     def test_a_name_cannot_break_out_of_the_page(self):
         lib = gds.read(os.path.join(EX, "pair_bad.gds"))

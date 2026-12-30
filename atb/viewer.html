@@ -51,69 +51,93 @@ input[type=range]{width:84px;accent-color:var(--accent)}
 <script>
 "use strict";
 const D=JSON.parse(document.getElementById("data").textContent),$=id=>document.getElementById(id);
-const canvas=$("c"),gl=canvas.getContext("webgl2",{alpha:false,antialias:true,preserveDrawingBuffer:true});
-if(!gl){document.body.textContent="This page needs WebGL 2. In Firefox, set webgl.force-enabled to true in about:config; software rendering is enough.";throw 0}
+const canvas=$("c"),gl=canvas.getContext("webgl2",{alpha:false,antialias:false,preserveDrawingBuffer:true});
+if(!gl){document.body.textContent="This page needs WebGL 2; no graphics card is needed. Firefox: set webgl.force-enabled to true in about:config. Chrome: start it with --enable-unsafe-swiftshader.";throw 0}
 const NL=D.layers.length,NN=D.nets.length,hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
 function eng(v,u){if(v===0)return"0 "+u;if(!isFinite(v))return"open";const a=Math.abs(v);for(const[s,p]of[[1e9,"G"],[1e6,"M"],[1e3,"k"],[1,""],[1e-3,"m"],[1e-6,"µ"],[1e-9,"n"],[1e-12,"p"],[1e-15,"f"],[1e-18,"a"]])if(a>=s*.9995)return+(v/s).toPrecision(3)+" "+p+u;return a<1e-20?"0 "+u:+(v*1e18).toPrecision(2)+" a"+u}
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 
-/* ---- geometry: every shape is an extruded polygon ---- */
-const raw=atob(D.geo),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-const G=new Int32Array(bytes.buffer),shapes=[];let nTri=0,nLin=0;
-for(let i=0;i<G.length;){const s={l:G[i],n:G[i+1],ring:i+4,rn:G[i+2],pc:G[i+3],z0:G[i+4]*1e-4};s.ring++;i+=5+2*s.rn;s.p=i;nTri+=2*s.rn;nLin+=3*s.rn;
- for(let k=0;k<s.pc;k++){nTri+=2*(G[i]-2);i+=1+2*G[i]}shapes.push(s)}
-const V=new ArrayBuffer(nTri*3*24),VF=new Float32Array(V),VI=new Int32Array(V),VB=new Int8Array(V);
-const L=new ArrayBuffer(nLin*2*24),LF=new Float32Array(L),LI=new Int32Array(L),LB=new Int8Array(L);
+/* ---- geometry: a shape is a box (two texels) or an extruded polygon (its triangles) ----
+   Shapes lie in groups, one per layer and tile, the largest first. A frame draws the beginning of each group. */
+const ints=t=>{const s=atob(t),b=new Uint8Array(s.length);for(let i=0;i<b.length;i++)b[i]=s.charCodeAt(i);return new Int32Array(b.buffer)};
+const Q=ints(D.boxes),G=ints(D.geo),K=1e-4,NB=Q.length/7,at=[];for(let i=0;i<G.length;){at.push(i);const p=G[i+3];i+=5+2*G[i+2];for(let k=0;k<p;k++)i+=1+2*G[i]}
+const NS=NB+at.length,sL=new Uint8Array(NS),sN=new Int32Array(NS),sB=new Float32Array(NS*4);
+const TN=Math.max(1,Math.min(12,Math.round(Math.sqrt(NS/1500)))),TW=Math.max(...D.size)/TN+1e-6,isWell=D.layers.map(l=>l.kind==="well"||l.kind==="other");
+function arrange(n,box,layer){const B=new Float32Array(n*4),L=new Uint8Array(n),size=new Float32Array(n),key=new Float64Array(n),o=new Uint32Array(n),z=new Float32Array(n),groups=[],T2=TN*TN+1,t=c=>Math.max(0,Math.min(TN-1,Math.floor((c+TW*TN/2)/TW)));
+ for(let i=0;i<n;i++){box(i,B,i*4);L[i]=layer(i);const x=B[i*4],y=B[i*4+1],w=B[i*4+2]-x,h=B[i*4+3]-y,s=size[i]=Math.sqrt(w*h),q=Math.max(0,Math.min(65535,Math.round((Math.log2(s+1e-9)+14)*2000)));
+  key[i]=((L[i]*T2+(Math.max(w,h)>2*TW?T2-1:t(x+w/2)*TN+t(y+h/2)))*65536+65535-q)*2097152+i}        // group, size, number: one sort, no comparisons in script
+ key.sort();
+ for(let i=0,g,was=-1;i<n;i++){const k=o[i]=key[i]%2097152,at=Math.floor(key[i]/137438953472),j=k*4;z[i]=size[k];
+  if(at!==was){was=at;groups.push(g={l:L[k],from:i,n:0,b:[1e9,1e9,-1e9,-1e9]})}
+  g.n++;const b=g.b;if(B[j]<b[0])b[0]=B[j];if(B[j+1]<b[1])b[1]=B[j+1];if(B[j+2]>b[2])b[2]=B[j+2];if(B[j+3]>b[3])b[3]=B[j+3]}
+ for(const g of groups)g.size=z.subarray(g.from,g.from+g.n);return{o,groups}}
+const roof=l=>D.layers[l].z+D.layers[l].h;
+const bx=arrange(NB,(i,B,j)=>{for(let k=0;k<4;k++)B[j+k]=Q[i*7+3+k]*K},i=>Q[i*7]),BW=1024,BF=new Float32Array(8*BW*Math.max(1,Math.ceil(NB/BW)));
+bx.o.forEach((q,i)=>{const j=q*7,k=i*8,l=Q[j];for(let m=0;m<4;m++)BF[k+m]=sB[i*4+m]=Q[j+3+m]*K;BF[k+4]=Q[j+2]*K;BF[k+5]=roof(l);BF[k+6]=sL[i]=l;BF[k+7]=sN[i]=Q[j+1]});
+const pg=arrange(at.length,(q,B,j)=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=at[q]+5,n=G[at[q]+2];n--;i+=2){a=Math.min(a,G[i]);c=Math.max(c,G[i]);b=Math.min(b,G[i+1]);d=Math.max(d,G[i+1])}B[j]=a*K;B[j+1]=b*K;B[j+2]=c*K;B[j+3]=d*K},i=>G[at[i]]);
+let nTri=0,nLin=0;for(const i of at){let p=i+5+2*G[i+2];nTri+=2*G[i+2];nLin+=3*G[i+2];for(let k=0;k<G[i+3];k++){nTri+=2*(G[p]-2);p+=1+2*G[p]}}
+const V=new ArrayBuffer(nTri*60),VF=new Float32Array(V),VI=new Int32Array(V),VB=new Int8Array(V),L=new ArrayBuffer(nLin*40),LF=new Float32Array(L),LI=new Int32Array(L),LB=new Int8Array(L),v0=new Uint32Array(at.length+1),l0=new Uint32Array(at.length+1);
 let vi=0,li=0;
-function put(F,I,B,at,x,y,z,nx,ny,nz,s,id){const o=at*6;F[o]=x;F[o+1]=y;F[o+2]=z;B[o*4+12]=nx*127;B[o*4+13]=ny*127;B[o*4+14]=nz*127;B[o*4+15]=s.l;I[o+4]=s.n;I[o+5]=id}
-shapes.forEach((s,id)=>{const lay=D.layers[s.l],z0=s.z0,z1=lay.z+lay.h,k=1e-4;let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;
- for(let j=0;j<s.rn;j++){const a=s.ring+2*j,b=s.ring+2*((j+1)%s.rn),xa=G[a]*k,ya=G[a+1]*k,xb=G[b]*k,yb=G[b+1]*k;
-  bx0=Math.min(bx0,xa);bx1=Math.max(bx1,xa);by0=Math.min(by0,ya);by1=Math.max(by1,ya);
-  const h=Math.hypot(xb-xa,yb-ya)||1,nx=(yb-ya)/h,ny=(xa-xb)/h,t=(x,y,z)=>put(VF,VI,VB,vi++,x,y,z,nx,ny,0,s,id);
-  t(xa,ya,z0);t(xb,yb,z0);t(xb,yb,z1);t(xa,ya,z0);t(xb,yb,z1);t(xa,ya,z1);
-  const q=(x,y,z)=>put(LF,LI,LB,li++,x,y,z,0,0,1,s,id);q(xa,ya,z1);q(xb,yb,z1);q(xa,ya,z0);q(xb,yb,z0);q(xa,ya,z0);q(xa,ya,z1)}
- s.box=[bx0,by0,bx1,by1];
- for(let p=s.p,c=0;c<s.pc;c++){const n=G[p];for(let j=1;j<n-1;j++){const v=[0,j,j+1].map(m=>[G[p+1+2*m]*k,G[p+2+2*m]*k]);
-   for(const m of[0,1,2])put(VF,VI,VB,vi++,v[m][0],v[m][1],z1,0,0,1,s,id);for(const m of[0,2,1])put(VF,VI,VB,vi++,v[m][0],v[m][1],z0,0,0,-1,s,id)}p+=1+2*n}});
+function put(F,I,B,at,x,y,z,nx,ny,nz,l,net){const o=at*5;F[o]=x;F[o+1]=y;F[o+2]=z;B[o*4+12]=nx*127;B[o*4+13]=ny*127;B[o*4+14]=nz*127;B[o*4+15]=l;I[o+4]=net}
+pg.o.forEach((q,i)=>{const s=at[q],id=NB+i,l=G[s],net=G[s+1],rn=G[s+2],z0=G[s+4]*K,z1=roof(l),ring=s+5,b=[1e9,1e9,-1e9,-1e9];v0[i]=vi;l0[i]=li;
+ for(let j=0;j<rn;j++){const a=ring+2*j,c=ring+2*((j+1)%rn),xa=G[a]*K,ya=G[a+1]*K,xb=G[c]*K,yb=G[c+1]*K,h=Math.hypot(xb-xa,yb-ya)||1,nx=(yb-ya)/h,ny=(xa-xb)/h;
+  b[0]=Math.min(b[0],xa);b[1]=Math.min(b[1],ya);b[2]=Math.max(b[2],xa);b[3]=Math.max(b[3],ya);
+  for(const[x,y,z]of[[xa,ya,z0],[xb,yb,z0],[xb,yb,z1],[xa,ya,z0],[xb,yb,z1],[xa,ya,z1]])put(VF,VI,VB,vi++,x,y,z,nx,ny,0,l,net);
+  for(const[x,y,z]of[[xa,ya,z1],[xb,yb,z1],[xa,ya,z0],[xb,yb,z0],[xa,ya,z0],[xa,ya,z1]])put(LF,LI,LB,li++,x,y,z,0,0,1,l,net)}
+ sL[id]=l;sN[id]=net;sB.set(b,id*4);
+ for(let p=ring+2*rn,c=G[s+3];c--;p+=1+2*G[p]){const n=G[p];for(let j=1;j<n-1;j++){const v=[0,j,j+1].map(m=>[G[p+1+2*m]*K,G[p+2+2*m]*K]);
+   for(const m of[0,1,2])put(VF,VI,VB,vi++,v[m][0],v[m][1],z1,0,0,1,l,net);for(const m of[0,2,1])put(VF,VI,VB,vi++,v[m][0],v[m][1],z0,0,0,-1,l,net)}}});
+v0[at.length]=vi;l0[at.length]=li;
 
 /* ---- shaders ---- */
 function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,"#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n"+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i).name.replace("[0]","");u[a]=gl.getUniformLocation(p,a)}return{p,u}}
 const NW=1024;
-const mesh=prog(`layout(location=0)in vec3 P;layout(location=1)in ivec4 N;layout(location=2)in int net;layout(location=3)in int id;
-uniform mat4 M;uniform vec4 layer[${NL}];uniform float lift[${NL}];uniform float zs;uniform sampler2D nets;uniform int pass;
-out vec3 w;flat out vec4 col;flat out vec3 nor;flat out int vid;
-void main(){int l=N.w;vec4 st=net<0?vec4(0,0,0,1):texelFetch(nets,ivec2(net%${NW},net/${NW}),0);vec4 c=layer[l];
+/* part: 0 every shape, 1 only what stands back behind a selection, 2 only what is picked out */
+const COMMON=`uniform mat4 M;uniform float line;uniform vec4 layer[${NL}];uniform float lift[${NL}];uniform float zs;uniform sampler2D nets;uniform int pass;uniform int part;
+out vec3 w;flat out vec4 col;flat out vec3 nor;
+void place(vec3 P,vec3 n,int l,int net){vec4 st=net<0?vec4(0,0,0,1):texelFetch(nets,ivec2(net%${NW},net/${NW}),0);vec4 c=layer[l];bool back=st.a<.25||net<0;
  if(st.a<.25)c.a*=.09;else if(st.a<.6)c.a*=.28;if(st.a>.6&&st.a<.9)c=vec4(st.rgb,1.);if(net<0&&texelFetch(nets,ivec2(0,${Math.ceil((NN+1)/NW)}),0).r>.5)c.a*=.09;
- bool solid=c.a>.95;bool draw=c.a>.001&&(pass==2||(pass==0)==solid);
- w=P;col=c;nor=vec3(N.xyz)/127.;vid=id;gl_Position=draw?M*vec4(P.xy,(P.z+lift[l])*zs,1.):vec4(2.,2.,2.,1.);}`,
-`in vec3 w;flat in vec4 col;flat in vec3 nor;flat in int vid;uniform int pass;uniform float line;uniform vec3 cut;layout(location=0)out vec4 o;
+ bool solid=c.a>.95;bool draw=c.a>.001&&(pass==0)==solid&&(part==0||(part==1)==back);
+ w=P;col=c;nor=n;gl_Position=draw?M*vec4(P.xy,(P.z+lift[l])*zs,1.):vec4(2.,2.,2.,1.);}`;
+const FRAG=`in vec3 w;flat in vec4 col;flat in vec3 nor;uniform float line;uniform vec3 cut;layout(location=0)out vec4 o;
 void main(){if((cut.z<.5?w.x:w.y)>cut.x)discard;
- if(pass==2){int i=vid+1;o=vec4(float(i&255),float((i>>8)&255),float((i>>16)&255),255.)/255.;return;}
  float d=gl_FrontFacing?.62+.38*max(0.,dot(nor,normalize(vec3(-.35,-.55,.85)))):.8;
- vec3 c=line>.5?col.rgb*.5:col.rgb*d;o=vec4(c,line>.5?col.a*(col.a<.95?1.6:.8):col.a);}`);
+ vec3 c=line>.5?col.rgb*.5:col.rgb*d;o=vec4(c,line>.5?col.a*(col.a<.95?1.6:.8):col.a);}`;
+const mesh=prog(`layout(location=0)in vec3 P;layout(location=1)in ivec4 N;layout(location=2)in int net;
+${COMMON}void main(){place(P,vec3(N.xyz)/127.,N.w,net);}`,FRAG);
+/* A box from nothing but its corners. Faces 0-2 are the ones turned to the eye, 3-5 the ones behind. */
+const cube=prog(`uniform sampler2D box;uniform vec3 eye;uniform int per;
+${COMMON}
+void main(){int i=gl_VertexID/per,m=gl_VertexID-i*per;ivec2 at=ivec2((i%${BW})*2,i/${BW});vec4 R=texelFetch(box,at,0),A=texelFetch(box,at+ivec2(1,0),0);int l=int(A.z);
+ vec3 lo=vec3(R.xy,A.x),hi=vec3(R.zw,A.y),q=vec3(0),n=vec3(0,0,1);
+ if(line>.5){int k=m/2,a=k/4,b=k%4,u=(a+1)%3,v=(a+2)%3;q[a]=float(m&1);q[u]=float(b&1);q[v]=float(b>>1);}
+ else{int f=m/6,a=f%3,c=m%6,u=(a+1)%3,v=(a+2)%3,k=c==0||c==3?0:c==1?1:c==5?3:2;vec3 e=vec3(eye.xy,eye.z/zs-lift[l]);bool up=(e[a]>(lo[a]+hi[a])*.5)==(f<3);vec2 s=vec2(k==1||k==2?1:0,k>1?1:0);if(!up)s=s.yx;
+  q[a]=up?1.:0.;q[u]=s.x;q[v]=s.y;n=vec3(0);n[a]=up?1.:-1.;}
+ place(mix(lo,hi,q),n,l,int(A.w));}`,FRAG);
 const rib=prog(`layout(location=0)in vec3 A;layout(location=1)in vec3 B;layout(location=2)in vec4 C;uniform mat4 M;uniform vec2 px;out vec4 col;
 void main(){vec4 a=M*vec4(A,1.),b=M*vec4(B,1.);vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);vec2 d=(b.xy/b.w-a.xy/a.w)*px;float n=length(d);d=n<.01?vec2(1,0):d/n;
  vec4 p=k.x<.5?a:b;vec2 q=(d*(k.x*2.-1.)+vec2(-d.y,d.x)*(k.y*2.-1.))*C.a;p.xy+=q/px*p.w;p.z-=.0005*p.w;gl_Position=p;col=vec4(C.rgb,1.);}`,
 `in vec4 col;out vec4 o;void main(){o=col;}`);
+const show=prog(`void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);}`,`uniform sampler2D img;out vec4 o;void main(){o=vec4(texelFetch(img,ivec2(gl_FragCoord.xy),0).rgb,1.);}`);
 function vao(buf){const a=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,buf,gl.STATIC_DRAW);
- for(let i=0;i<4;i++)gl.enableVertexAttribArray(i);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribIPointer(1,4,gl.BYTE,24,12);gl.vertexAttribIPointer(2,1,gl.INT,24,16);gl.vertexAttribIPointer(3,1,gl.INT,24,20);return a}
-const vMesh=vao(V),vLine=vao(L),vRib=gl.createVertexArray(),bRib=gl.createBuffer();
+ for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.vertexAttribIPointer(1,4,gl.BYTE,20,12);gl.vertexAttribIPointer(2,1,gl.INT,20,16);return a}
+function texture(){const x=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,x);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);return x}
+function boxes(data){const x=texture();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,BW*2,data.length/8/BW,0,gl.RGBA,gl.FLOAT,data);return x}
+const vMesh=vao(V),vLine=vao(L),vBox=boxes(BF),vNone=gl.createVertexArray(),vRib=gl.createVertexArray(),bRib=gl.createBuffer();
 gl.bindVertexArray(vRib);gl.bindBuffer(gl.ARRAY_BUFFER,bRib);[3,3,4].reduce((o,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,o);gl.vertexAttribDivisor(i,1);return o+4*n},0);
-const NH=Math.ceil((NN+1)/NW)+1,netTex=gl.createTexture(),netPix=new Uint8Array(NW*NH*4);
-gl.bindTexture(gl.TEXTURE_2D,netTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
-let pickW=0,pickH=0;const fbo=gl.createFramebuffer(),pickT=gl.createTexture(),pickD=gl.createRenderbuffer();
+const NH=Math.ceil((NN+1)/NW)+1,netTex=texture(),netPix=new Uint8Array(NW*NH*4);
 
 /* ---- state ---- */
 const S={yaw:-.6,pitch:.95,dist:10,tx:0,ty:0,tz:0,ortho:false,zs:1,spread:0,cut:1,axis:0,vis:D.layers.map(l=>l.visible),sel:-1,para:null,heat:[],from:-1,to:-1,flow:null,rule:null,ruler:false};
 const zTop=Math.max(...D.layers.filter(l=>l.count).map(l=>l.z+l.h),1);
-let ribbons=new Float32Array(0),queued=false;
+let ribbons=new Float32Array(0),queued=false,drag=null;
 const byLayout=new Map(),byName=new Map();D.para.forEach(p=>{byName.set(p.name,p);if(p.layout>=0&&(!byLayout.has(p.layout)||byLayout.get(p.layout).res.length<p.res.length))byLayout.set(p.layout,p)});
 const lift=()=>D.layers.map(l=>S.spread*Math.max(0,l.z)*4);
 function zoomBox(b,z){const w=Math.max(b[2]-b[0],.5),h=Math.max(b[3]-b[1],.5);S.tx=(b[0]+b[2])/2;S.ty=(b[1]+b[3])/2;S.tz=z*S.zs;const a=(canvas.clientWidth-free().w)/canvas.clientHeight;S.dist=Math.max(h,w/Math.max(.3,a))*(S.ortho?1.7:1.75);draw()}
 function free(){const e=id=>{const b=$(id).getBoundingClientRect();return b.width?b:null},l=e("left"),q=e("right"),a=l?l.right:0,b=q?canvas.clientWidth-q.left:0;return{w:a+b,s:(a-b)/canvas.clientWidth}}
 const all=()=>[-D.size[0]/2,-D.size[1]/2,D.size[0]/2,D.size[1]/2];
-function netBox(n){let b=[1e9,1e9,-1e9,-1e9];for(const s of shapes)if(s.n===n)b=[Math.min(b[0],s.box[0]),Math.min(b[1],s.box[1]),Math.max(b[2],s.box[2]),Math.max(b[3],s.box[3])];return b}
+function netBox(n){let b=[1e9,1e9,-1e9,-1e9];for(let i=0;i<NS;i++)if(sN[i]===n){const j=i*4;b=[Math.min(b[0],sB[j]),Math.min(b[1],sB[j+1]),Math.max(b[2],sB[j+2]),Math.max(b[3],sB[j+3])]}return b}
 
 /* ---- matrices ---- */
 const mul=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o};
@@ -126,31 +150,84 @@ function camera(){const cp=Math.cos(S.pitch),sp=Math.sin(S.pitch),cy=Math.cos(S.
  const s=free().s;if(S.ortho)p[12]=s;else p[8]=-s;
  return{M:mul(p,view),e,f,r,u,t,asp,s}}
 
-/* ---- drawing ---- */
+/* ---- drawing ----
+   There may be no GPU. While the view moves, a frame leaves out what is small on the screen, by as much as this
+   machine needs to stay smooth. When it rests, the whole picture is drawn in slices beside the one on show. */
+const NETMAX=20000;                 // of a bigger selected net only the largest shapes are drawn while moving
+let picked=null;                    // the shapes of the selected and coloured nets, in buffers of their own
 function netState(){netPix.fill(255);const dim=S.sel>=0;if(dim)for(let i=0;i<NN;i++)netPix[i*4+3]=0;
  for(const[n,c]of S.heat){netPix.set(c.map(x=>x*255),n*4);netPix[n*4+3]=190}
  if(dim)netPix[S.sel*4+3]=S.flow?100:255;
- netPix[NW*(NH-1)*4]=dim?255:0;gl.bindTexture(gl.TEXTURE_2D,netTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,NW,NH,0,gl.RGBA,gl.UNSIGNED_BYTE,netPix)}
-function setup(C,pass){gl.useProgram(mesh.p);const u=mesh.u,lay=new Float32Array(NL*4);D.layers.forEach((l,i)=>lay.set([...hex(l.color),S.vis[i]?(l.kind==="well"||l.kind==="other"?.22:1):0],i*4));
- gl.uniformMatrix4fv(u.M,false,C.M);gl.uniform4fv(u.layer,lay);gl.uniform1fv(u.lift,lift());gl.uniform1f(u.zs,S.zs);gl.uniform1i(u.nets,0);gl.uniform1i(u.pass,pass);gl.uniform1f(u.line,0);
+ netPix[NW*(NH-1)*4]=dim?255:0;gl.bindTexture(gl.TEXTURE_2D,netTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,NW,NH,0,gl.RGBA,gl.UNSIGNED_BYTE,netPix);
+ if(picked){gl.deleteTexture(picked.box);picked=null}
+ if(dim){const on=new Set([S.sel,...S.heat.map(h=>h[0])]),q=[],p=[];for(let i=0;i<NS;i++)if(on.has(sN[i]))(i<NB?q:p).push(i);
+  if(q.length>NETMAX){const a=i=>(sB[i*4+2]-sB[i*4])*(sB[i*4+3]-sB[i*4+1]);q.sort((i,j)=>a(j)-a(i))}
+  const b=new Float32Array(8*BW*Math.max(1,Math.ceil(q.length/BW)));q.forEach((i,k)=>b.set(BF.subarray(i*8,i*8+8),k*8));picked={box:boxes(b),n:q.length,poly:p.map(i=>i-NB)}}}
+function setup(C,pass,part,line,P){gl.useProgram(P.p);const u=P.u,lay=new Float32Array(NL*4);D.layers.forEach((l,i)=>lay.set([...hex(l.color),S.vis[i]?(isWell[i]?.22:1):0],i*4));
+ gl.uniformMatrix4fv(u.M,false,C.M);gl.uniform4fv(u.layer,lay);gl.uniform1fv(u.lift,lift());gl.uniform1f(u.zs,S.zs);gl.uniform1i(u.nets,0);gl.uniform1i(u.pass,pass);gl.uniform1i(u.part,part);gl.uniform1f(u.line,line);
+ if(P===cube){gl.uniform1i(u.box,1);const k=S.ortho?1e5:1;gl.uniform3f(u.eye,...C.e.map((e,i)=>e-(S.ortho?C.f[i]*k:0)))}
  const c=S.cut>=1?1e9:(S.cut-.5)*(D.size[S.axis]+.01);gl.uniform3f(u.cut,c,0,S.axis);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,netTex)}
-function render(){queued=false;const d=Math.min(devicePixelRatio||1,2),w=Math.round(canvas.clientWidth*d),h=Math.round(canvas.clientHeight*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.clearColor(...hex(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- const C=camera();gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
- for(const pass of[0,1]){setup(C,pass);gl.depthMask(pass===0);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);gl.bindVertexArray(vMesh);gl.drawArrays(gl.TRIANGLES,0,vi);gl.disable(gl.POLYGON_OFFSET_FILL);
-  gl.uniform1f(mesh.u.line,1);gl.bindVertexArray(vLine);gl.drawArrays(gl.LINES,0,li)}
- gl.depthMask(true);const R=[...ribbons];if(S.rule&&S.rule.length===2)R.push(...S.rule[0],...S.rule[1],...hex("#ff7a00"),2);
- if(R.length){gl.disable(gl.DEPTH_TEST);gl.useProgram(rib.p);gl.uniformMatrix4fv(rib.u.M,false,C.M);gl.uniform2f(rib.u.px,w/2,h/2);gl.bindVertexArray(vRib);gl.bindBuffer(gl.ARRAY_BUFFER,bRib);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(R),gl.DYNAMIC_DRAW);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,R.length/10)}
- document.body.dataset.ready="1"}
+/* The groups in view, each with k: how many pixels a micrometre has at its nearest corner. */
+function inView(C,groups){const m=C.M,up=lift(),out=[],H=canvas.height/2;for(const g of groups){if(!S.vis[g.l])continue;const l=D.layers[g.l],z=[(Math.min(0,l.z)+up[g.l])*S.zs,(l.z+l.h+up[g.l])*S.zs],o=[0,0,0,0,0];let near=1e9;
+  for(let i=0;i<8;i++){const x=g.b[i&1?2:0],y=g.b[i&2?3:1],c=z[i>>2],X=m[0]*x+m[4]*y+m[8]*c+m[12],Y=m[1]*x+m[5]*y+m[9]*c+m[13],W=m[3]*x+m[7]*y+m[11]*c+m[15];o[0]+=X<-W;o[1]+=X>W;o[2]+=Y<-W;o[3]+=Y>W;o[4]+=W<=0;near=Math.min(near,W)}
+  if(!o.includes(8))out.push({g,n:g.n,k:H/(C.t*(S.ortho?S.dist:Math.max(near,1e-3)))})}
+ const d=C.e[2]>zTop*S.zs/2?-1:1;return out.sort((p,q)=>d*(D.layers[p.g.l].z-D.layers[q.g.l].z)||p.g.from-q.g.from)}
+/* How many shapes of a group are at least px pixels large. */
+function above(e,px){const s=px/e.k,z=e.g.size;let a=0,b=e.g.n;while(a<b){const c=(a+b)>>1;if(z[c]>=s)a=c+1;else b=c}return a}
+/* Leave out what is smallest on the screen until `most` shapes are left. Of equal shapes some stay. */
+function trim(v,most){const count=px=>v.reduce((k,e)=>k+above(e,px),0);
+ let lo=.7,hi=5e3,n0=count(lo),n1=0;if(n0<=most)hi=lo;else for(let i=0;i<14;i++){const c=Math.sqrt(lo*hi),n=count(c);if(n>most){lo=c;n0=n}else{hi=c;n1=n}}
+ const f=hi>lo?(most-n1)/Math.max(1,n0-n1):0;let sum=0;for(const e of v){const a=above(e,hi);sum+=e.n=a+Math.round((above(e,lo)-a)*f)}return sum}
+/* A frame as a list of jobs {pass,part,line,P,v,first,n}: boxes count instances, polygons count vertices. */
+function plan(C,most,lines){const q=[],vs=inView(C,GR);if(most)q.sum=trim(vs,most);if(lines)for(const e of vs)e.m=above(e,OUTLINE);const bs=vs.filter(e=>!e.g.poly),ps=vs.filter(e=>e.g.poly),dim=S.sel>=0,add=(pass,part,line,P,v,first,n)=>{const e=q[q.length-1];if(!n)return;
+  if(e&&e.pass===pass&&e.part===part&&e.line===line&&e.v===v&&e.first+e.n===first)e.n+=n;else q.push({pass,part,line,P,v,first,n})};
+ const tiles=(pass,part,line,want)=>{for(const{g,n,m}of bs)if(want(g))add(pass,part,line,cube,vBox,g.from,line?m:n);for(const{g,n,m}of ps)if(want(g)){const s=line?l0:v0;add(pass,part,line,mesh,line?vLine:vMesh,s[g.from],s[g.from+(line?m:n)]-s[g.from])}},
+ own=(pass,line)=>{add(pass,2,line,cube,picked.box,0,most?Math.min(picked.n,NETMAX):picked.n);for(const i of picked.poly){const s=line?l0:v0;add(pass,2,line,mesh,line?vLine:vMesh,s[i],s[i+1]-s[i])}};
+ for(const pass of[0,1])for(const line of lines?[0,1]:[0]){if(dim){if(pass===1)tiles(1,1,line,()=>true);own(pass,line)}else tiles(pass,0,line,g=>isWell[g.l]===(pass===1))}
+ return q}
+const GR=[...bx.groups,...pg.groups.map(g=>({...g,poly:true}))];let bound=null;
+function run(C,j){const k=[j.pass,j.part,j.line,j.P===cube].join();if(bound!==k){bound=k;setup(C,j.pass,j.part,j.line,j.P);gl.depthMask(j.pass!==1);if(j.line)gl.disable(gl.POLYGON_OFFSET_FILL);else{gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1)}}
+ if(j.P===mesh){gl.bindVertexArray(j.v);gl.drawArrays(j.line?gl.LINES:gl.TRIANGLES,j.first,j.n);return}
+ const per=j.line?24:j.pass===0&&S.cut>=1?18:36;gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,j.v);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(cube.u.per,per);gl.bindVertexArray(vNone);gl.drawArrays(j.line?gl.LINES:gl.TRIANGLES,j.first*per,j.n*per)}
+function begin(w,h){bound=null;gl.viewport(0,0,w,h);gl.depthMask(true);gl.clearColor(...hex(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
+function finish(C,w,h){gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(true);const R=[...ribbons];if(S.rule&&S.rule.length===2)R.push(...S.rule[0],...S.rule[1],...hex("#ff7a00"),2);
+ if(R.length){gl.disable(gl.DEPTH_TEST);gl.useProgram(rib.p);gl.uniformMatrix4fv(rib.u.M,false,C.M);gl.uniform2f(rib.u.px,w/2,h/2);gl.bindVertexArray(vRib);gl.bindBuffer(gl.ARRAY_BUFFER,bRib);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(R),gl.DYNAMIC_DRAW);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,R.length/10)}bound=null}
+const one=new Uint8Array(4),wait=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,one);      // returns when the picture is really done
+function fit(){const d=Math.min(devicePixelRatio||1,2),w=Math.round(canvas.clientWidth*d),h=Math.round(canvas.clientHeight*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}return[w,h]}
+
+const OUTLINE=6,PACE=33,T={most:2000,full:Infinity,sum:1,quick:0,job:null,timer:0};      // OUTLINE: px, smaller shapes have none; PACE, full, quick: ms; most: shapes in a moving frame
+function quick(){const[w,h]=fit(),C=camera(),t=performance.now();gl.bindFramebuffer(gl.FRAMEBUFFER,null);begin(w,h);const q=plan(C,T.most,false);for(const j of q)run(C,j);finish(C,w,h);wait();
+ T.quick=performance.now()-t;const r=T.quick/PACE;if(r<.7||r>1.2)T.most=Math.max(300,Math.min(q.sum*1.6,T.most*Math.max(.4,Math.min(1.6,Math.pow(r,-.8)))))}
+/* The whole picture, antialiased, in an off-screen buffer. */
+const deep=gl.createFramebuffer(),flat=gl.createFramebuffer(),dC=gl.createRenderbuffer(),dZ=gl.createRenderbuffer(),fT=gl.createTexture();let deepW=0,deepH=0;
+function target(w,h){if(deepW!==w||deepH!==h){deepW=w;deepH=h;const n=Math.min(4,gl.getParameter(gl.MAX_SAMPLES));gl.bindRenderbuffer(gl.RENDERBUFFER,dC);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.RGBA8,w,h);gl.bindRenderbuffer(gl.RENDERBUFFER,dZ);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.DEPTH_COMPONENT24,w,h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,deep);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,dC);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,dZ);
+  gl.bindTexture(gl.TEXTURE_2D,fT);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,flat);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fT,0)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,deep)}
+function resolve(w,h){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,deep);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,flat);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ gl.viewport(0,0,w,h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(show.p);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,fT);gl.uniform1i(show.u.img,0);gl.bindVertexArray(vNone);gl.drawArrays(gl.TRIANGLES,0,3);bound=null}
+function start(){const[w,h]=fit(),C=camera(),q=plan(C,0,true);let sum=0;for(const j of q)sum+=j.n;target(w,h);begin(w,h);return{w,h,C,q,i:0,at:0,ms:0,step:6000,sum}}
+/* Draw for about `ms` milliseconds. True when the picture is complete and on show. */
+function advance(J,ms){gl.bindFramebuffer(gl.FRAMEBUFFER,deep);gl.viewport(0,0,J.w,J.h);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);bound=null;const t=performance.now();let left=J.step;
+ while(left>0&&J.i<J.q.length){const j=J.q[J.i],unit=j.P===mesh?(j.line?.03:.05):1,n=Math.min(j.n-J.at,j.P===mesh?Math.max(6,6*Math.floor(left/unit/6)):Math.ceil(left));run(J.C,{...j,first:j.first+J.at,n});left-=n*unit;J.at+=n;if(J.at>=j.n){J.i++;J.at=0}}
+ const done=J.i>=J.q.length;if(done){finish(J.C,J.w,J.h);resolve(J.w,J.h)}else gl.bindFramebuffer(gl.FRAMEBUFFER,flat);wait();gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ const d=performance.now()-t;J.ms+=d;J.step=Math.max(500,J.step*Math.max(.3,Math.min(4,ms/Math.max(d,1))));if(done){T.full=J.ms;T.sum=J.sum;document.body.dataset.ready="1"}return done}
+function rest(){clearTimeout(T.timer);T.job=start();const go=()=>{const J=T.job;if(J&&!advance(J,30)&&T.job===J)requestAnimationFrame(go);else if(T.job===J)T.job=null};go()}
+function render(){queued=false;clearTimeout(T.timer);T.job=null;delete document.body.dataset.ready;if(T.full<PACE*.8){const J=start();if(T.full*J.sum<PACE*.8*T.sum){while(!advance(J,1e4));return}}      // small enough to be drawn whole each time
+ quick();T.timer=setTimeout(rest,drag?250:120)}
 function draw(){if(!queued){queued=true;requestAnimationFrame(render)}}
-function pick(cx,cy){const w=canvas.width,h=canvas.height;gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
- if(pickW!==w||pickH!==h){pickW=w;pickH=h;gl.bindTexture(gl.TEXTURE_2D,pickT);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,pickT,0);gl.bindRenderbuffer(gl.RENDERBUFFER,pickD);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,pickD)}
- gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);
- const C=camera(),x=Math.round(cx/canvas.clientWidth*w),y=h-1-Math.round(cy/canvas.clientHeight*h);gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,1,1);setup(C,2);gl.bindVertexArray(vMesh);gl.drawArrays(gl.TRIANGLES,0,vi);gl.disable(gl.SCISSOR_TEST);
- const b=new Uint8Array(4);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b);gl.bindFramebuffer(gl.FRAMEBUFFER,null);const id=(b[0]|b[1]<<8|b[2]<<16)-1;if(id<0)return null;
- const s=shapes[id],l=D.layers[s.l],z=(l.z+l.h+lift()[s.l])*S.zs,nx=(cx/canvas.clientWidth*2-1-C.s)*C.t*C.asp,ny=(1-cy/canvas.clientHeight*2)*C.t;let o,v;
- if(S.ortho){o=C.e.map((e,i)=>e+(C.r[i]*nx+C.u[i]*ny)*S.dist);v=C.f}else{o=C.e;v=C.f.map((f,i)=>f+C.r[i]*nx+C.u[i]*ny)}
- const t=Math.abs(v[2])>1e-6?(z-o[2])/v[2]:0,B=s.box,p=[Math.min(B[2],Math.max(B[0],o[0]+v[0]*t)),Math.min(B[3],Math.max(B[1],o[1]+v[1]*t)),z];return{s,p,z:l.z+l.h}}
+/* The shape under a point of the window: a ray through the boxes, and through the triangles of the polygons. */
+function pick(cx,cy){const C=camera(),nx=((cx+.5)/canvas.clientWidth*2-1-C.s)*C.t*C.asp,ny=(1-(cy+.5)/canvas.clientHeight*2)*C.t,up=lift(),side=S.axis,lim=S.cut>=1?1e9:(S.cut-.5)*(D.size[side]+.01),from=S.ortho?-1e9:Math.max(S.dist*.02,.005);
+ const o=S.ortho?C.e.map((e,i)=>e+(C.r[i]*nx+C.u[i]*ny)*S.dist):C.e,v=S.ortho?C.f:C.f.map((f,i)=>f+C.r[i]*nx+C.u[i]*ny),see=t=>t>from&&o[side]+v[side]*t<=lim;let best=1e9,id=-1;
+ for(let i=0;i<NS;i++){const l=sL[i];if(!S.vis[l])continue;const j=i*4,z0=i<NB?BF[i*8+4]:Math.min(0,D.layers[l].z);let a=-1e9,b=1e9;
+  for(let k=0;k<3;k++){const p=k<2?sB[j+k]:(z0+up[l])*S.zs,q=k<2?sB[j+2+k]:(roof(l)+up[l])*S.zs;if(Math.abs(v[k])<1e-9){if(o[k]<p||o[k]>q)a=1e9}else{const s=(p-o[k])/v[k],e=(q-o[k])/v[k];a=Math.max(a,Math.min(s,e));b=Math.min(b,Math.max(s,e))}}
+  if(a>b||a>=best)continue;
+  if(i<NB){const t=see(a)?a:see(b)?b:1e9;if(t<best){best=t;id=i}continue}
+  for(let k=v0[i-NB];k<v0[i-NB+1];k+=3){const p=[0,1,2].map(m=>{const q=(k+m)*5;return[VF[q]-o[0],VF[q+1]-o[1],(VF[q+2]+up[l])*S.zs-o[2]]}),x=(m,n)=>[m[1]*n[2]-m[2]*n[1],m[2]*n[0]-m[0]*n[2],m[0]*n[1]-m[1]*n[0]],d=(m,n)=>m[0]*n[0]+m[1]*n[1]+m[2]*n[2];
+   const w=[d(v,x(p[1],p[2])),d(v,x(p[2],p[0])),d(v,x(p[0],p[1]))],s=w[0]+w[1]+w[2];if(!s||Math.min(...w)<0&&Math.max(...w)>0)continue;const t=(w[0]*d(p[0],v)+w[1]*d(p[1],v)+w[2]*d(p[2],v))/s/d(v,v);if(t<best&&see(t)){best=t;id=i}}}
+ if(id<0)return null;const s={l:sL[id],n:sN[id]},l=D.layers[s.l],z=(l.z+l.h+up[s.l])*S.zs,t=Math.abs(v[2])>1e-6?(z-o[2])/v[2]:0,B=sB.subarray(id*4,id*4+4);
+ return{s,p:[Math.min(B[2],Math.max(B[0],o[0]+v[0]*t)),Math.min(B[3],Math.max(B[1],o[1]+v[1]*t)),z],z:l.z+l.h}}
 
 /* ---- resistance between two pins ---- */
 function solveFlow(p,a,b){const n=p.nodes.length,par=Array.from({length:n},(_,i)=>i),find=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i};
@@ -179,7 +256,7 @@ function list(){const q=$("q").value.toLowerCase(),box=$("nets");box.textContent
  const r=el("button","row"+(i===S.sel?" on":""));r.append(el("span","n",n.name));const p=byLayout.get(i);if(p)r.append(el("span","v",eng(total(p),"F")));r.onclick=()=>select(i===S.sel?-1:i,i!==S.sel);box.append(r)}
  if(!q)for(const w of D.warnings.slice(0,12))box.append(el("div","warn",w))}
 function card(){const c=$("card"),p=S.para;c.textContent="";c.hidden=S.sel<0;if(S.sel<0)return;c.append(el("h1","",D.nets[S.sel].name));const kv=(a,b)=>{const r=el("div","kv");r.append(el("span","",a),el("span","v",b));c.append(r)};
- if(!p){kv("Shapes",shapes.filter(s=>s.n===S.sel).length)}else{kv("Capacitance",eng(total(p),"F"));if(p.cg)kv("To ground",eng(p.cg,"F"));
+ if(!p){kv("Shapes",sN.reduce((k,n)=>k+(n===S.sel),0))}else{kv("Capacitance",eng(total(p),"F"));if(p.cg)kv("To ground",eng(p.cg,"F"));
   if(p.pins.length>1&&p.res.length){c.append(el("h2","","Resistance"));const seen={},pins=p.pins.filter(x=>!seen[x[0]+x[1]]&&(seen[x[0]+x[1]]=1));for(const k of["from","to"]){const w=el("div","pick"),s=el("select");s.setAttribute("aria-label",k==="from"?"From pin":"To pin");s.append(new Option("Choose a pin","-1"));for(const[i,n]of pins)s.append(new Option(n,i));s.value=S[k];if(s.selectedIndex<0)s.value="-1";s.onchange=()=>{S[k]=+s.value;S.flow=S.from>=0&&S.to>=0?solveFlow(p,S.from,S.to):null;if(S.flow)S.heat=[];netState();flowRibbons();card();draw()};w.append(el("span","",k==="from"?"From":"To"),s);c.append(w)}
    if(S.flow){kv("Total",eng(S.flow.R,"Ω"));for(const[r,,i]of S.flow.parts.filter(x=>x[0]>S.flow.R*.001).slice(0,6)){const e=p.res[i],m=p.nodes[e[0]],b=el("button","row");b.append(el("span","n",(e[3]?e[3]+"  ":"")+e[4]),el("span","v",eng(r,"Ω")+"  "+Math.round(100*r/S.flow.R)+"%"));b.style.paddingLeft=b.style.paddingRight="14px";b.onclick=()=>{if(m)zoomBox([m[0]-1,m[1]-1,m[0]+1,m[1]+1],m[2])};c.append(b)}}}
   if(p.cc.length){c.append(el("h2","","Coupled to"));const w=el("div","list");p.cc.slice(0,12).forEach(([n,v],j)=>{const o=byName.get(n),t=o?o.layout:-1,b=el("button","row"),x=el("span","n");x.append(el("div","",t>=0?D.nets[t].name:n));const g=el("div","bar");g.style.width=Math.max(2,100*v/p.cc[0][1])+"%";g.style.background=HOT[Math.min(j,4)];x.append(g);b.append(x,el("span","v",eng(v,"F")));b.disabled=t<0;b.onclick=()=>{const on=S.heat.some(h=>h[0]===t);S.heat=on?S.heat.filter(h=>h[0]!==t):[...S.heat,[t,hex(HOT[Math.min(j,4)])]];S.flow=null;ribbons=new Float32Array(0);netState();draw()};w.append(b)});c.append(w)}}
@@ -190,7 +267,7 @@ D.layers.map((l,i)=>i).filter(i=>D.layers[i].count).sort((a,b)=>D.layers[b].z-D.
 function sync(){for(const r of $("layers").children){const v=S.vis[r.dataset.i];r.classList.toggle("off",!v);r.setAttribute("aria-pressed",v)}}
 
 /* ---- input ---- */
-let drag=null;canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);canvas.focus();drag={x:e.clientX,y:e.clientY,b:e.button||(e.shiftKey||e.ctrlKey?2:0),m:0}};
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);canvas.focus();drag={x:e.clientX,y:e.clientY,b:e.button||(e.shiftKey||e.ctrlKey?2:0),m:0}};
 canvas.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(drag.m<4)return;
  if(drag.b||S.ortho){const k=S.dist*Math.tan(.35)*2/canvas.clientHeight,c=Math.cos(S.yaw),s=Math.sin(S.yaw),v=dy*k/Math.max(.25,Math.sin(S.pitch));S.tx+=-dx*k*c-v*s;S.ty+=-dx*k*s+v*c}else{S.yaw-=dx*.006;S.pitch=Math.max(-1.55,Math.min(1.5707,S.pitch+dy*.006))}draw()};
 canvas.onpointerup=e=>{const d=drag;drag=null;if(!d||d.m>=4||d.b)return;const r=canvas.getBoundingClientRect(),h=pick(e.clientX-r.left,e.clientY-r.top);draw();

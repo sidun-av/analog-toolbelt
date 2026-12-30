@@ -6,7 +6,7 @@ import struct
 
 from atb import geom
 
-MAX_SHAPES = 400000
+MAX_SHAPES = 1500000
 
 
 def _match_layer(stack, name):
@@ -144,8 +144,12 @@ def payload(layout, title, para=None, coord_scale=None):
     if len(layout.shapes) > MAX_SHAPES:
         raise ValueError("%d shapes are too many for one page (limit %d); use --window or --layers"
                          % (len(layout.shapes), MAX_SHAPES))
-    ints = []
+    ints, boxes = [], []
     for s in layout.shapes:
+        if len(s.ring) == 4 and len(s.pieces) == 1 and geom.is_rect(s.pieces[0]):      # nearly every shape
+            boxes += [s.layer, s.net, int(round(_bottom(layout, s) * 1e4))]
+            boxes += [int(round((v - c) * 1e4)) for v, c in zip(s.box, (cx, cy, cx, cy))]
+            continue
         ring = s.ring if geom.area(s.ring) > 0 else s.ring[::-1]
         ints += [s.layer, s.net, len(ring), len(s.pieces), int(round(_bottom(layout, s) * 1e4))]
         for x, y in ring:
@@ -164,6 +168,7 @@ def payload(layout, title, para=None, coord_scale=None):
                     "visible": l.visible, "count": counts[i]} for i, l in enumerate(layout.stack.layers)],
         "nets": [{"name": n.name, "label": bool(n.labels)} for n in layout.nets],
         "warnings": layout.warnings, "para": [],
+        "boxes": base64.b64encode(struct.pack("<%di" % len(boxes), *boxes)).decode("ascii"),
         "geo": base64.b64encode(struct.pack("<%di" % len(ints), *ints)).decode("ascii")}
     if para is not None:
         data["para"], mapping = _parasitics(para, layout, coord_scale, cx, cy)

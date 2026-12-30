@@ -49,6 +49,13 @@ Click a shape to select its whole net. Pick two pins to see where the resistance
 most. Click a neighbour to colour it. **Spread** lifts the layers apart, **Cut** slices the block,
 **Ruler** measures. Keys: `T` top, `I` 3D, `F` fit, `R` ruler, `Esc` clear. Drag to turn, Shift-drag to move.
 
+It needs no graphics card. While the view moves, the smallest shapes are left out, as many as your machine needs to
+stay smooth; when it stops, everything is drawn. With software rendering on a laptop processor (Apple M4), a layout
+of 114 000 shapes moves at 25 to 30 ms a frame and is complete 0.3 s after it stops; one of 467 000 shapes moves
+just as well and is complete after 2 s. Expect a slower server to leave out more. If the browser says that WebGL 2 is
+missing: in Firefox set `webgl.force-enabled` to true in `about:config`; start Chrome with
+`--enable-unsafe-swiftshader`.
+
 sky130, gf180mcu and ihp-sg13g2 are built in. For your own process, write a short
 [stack file](docs/stack.md) once.
 
@@ -144,6 +151,7 @@ in your version. Its report has no names from your design.
 |---|---|
 | Resistance and RC delay | ngspice, 33 paths in extracted cells, agree to 10 digits or better |
 | DSPF reading | public files written by Quantus 22.1, StarRC 2018 and 2023, Calibre xACT 2018, and KLayout-PEX |
+| 3D view without a graphics card | Chrome's software renderer on a Mac, up to 467 000 shapes; **not yet** a Linux server or Firefox |
 | 3D view with parasitics | KLayout-PEX extractions on sky130; **not yet** a commercial extraction with its GDS |
 | Corners | twelve public ADE exports, four of them with specs; with and without sweeps, corners and per-corner specs |
 | Operating points | public Spectre files, versions 18.1 to 25.1 |

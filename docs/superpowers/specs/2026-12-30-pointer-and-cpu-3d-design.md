@@ -73,3 +73,14 @@ Measured with software rendering (SwiftShader, Apple M4, 1600x1000, 27 550 shape
 - The limit follows the measured frame time, so the page adapts to the machine instead of guessing what it is.
 - While the view moves: no outlines, one pass. When it stops: everything, in slices, so the page never freezes.
 - The selected net is always drawn whole.
+
+## What changed while building the 3D page
+
+- The budget of a moving frame is a number of shapes, not a size in pixels. Regular layouts have thousands of equal
+  shapes, and a size limit switched all of them on and off.
+- Boxes are read from a texture in the vertex shader. Instancing was simpler, but software renderers pay for every
+  instance: the whole picture took four times as long.
+- Picking is a ray in script: 6 ms instead of 73 ms for 114 000 shapes.
+- Shapes under 6 pixels have no outline, also when the view stands still. From far away the outlines covered the
+  colours, and the picture went dark each time the view stopped.
+- While moving, a selected net of more than 20 000 boxes shows only its largest ones.
