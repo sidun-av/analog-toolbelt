@@ -152,7 +152,7 @@ procedure(atbDrawText(set x y text height)
 )
 
 procedure(atbViewHeight(win)
-  let(((view hiGetViewBBox(win)))
+  let(((view car(errset(hiGetViewBBox(win) nil)) || win~>cellView~>bBox))
     abs(yCoord(cadr(view)) - yCoord(car(view)))
   )
 )
@@ -247,9 +247,16 @@ procedure(atbShowFit(@key (view nil) (cell nil))
   )
 )
 
+procedure(atbPlaces()
+  let((places)
+    foreach(place atbMarks places = cons(place places))
+    places
+  )
+)
+
 procedure(atbShowList()
   let((all)
-    foreach(place atbMarks
+    foreach(place atbPlaces()
       foreach(m arrayref(atbMarks place)
         all = cons(sprintf(nil "%s: %L, colour %d, %s" place m->target m->color m->note) all)
       )
@@ -260,7 +267,7 @@ procedure(atbShowList()
 
 procedure(atbShowClear()
   let(((n 0))
-    foreach(place atbMarks
+    foreach(place atbPlaces()          ; a copy: the table changes on the way
       foreach(m arrayref(atbMarks place)
         atbErase(m)
         n = n + 1
@@ -283,10 +290,9 @@ procedure(atbTry(name action)
 )
 
 procedure(atbShowTest()
-  let((win cv set sets box size dirty view (report ""))
+  let((win cv set sets box size dirty (report ""))
     win = atbWindow(nil nil)
     cv = geGetEditCellView(win)
-    view = hiGetViewBBox(win)
     box = cv~>bBox
     size = max(yCoord(cadr(box)) - yCoord(car(box)) 1.0) / 20.0
     dirty = cv~>modifiedButNotSaved
@@ -302,6 +308,7 @@ procedure(atbShowTest()
         list("dbFindAnyInstByName" lambda(() dbFindAnyInstByName(cv car(cv~>instances)~>name)))
         list("dbFindNetByName" lambda(() dbFindNetByName(cv car(cv~>nets)~>name)))
         list("net figures" lambda(() exists(n cv~>nets n~>figs)))
+        list("hiGetViewBBox" lambda(() hiGetViewBBox(win)))
         list("hiZoomIn" lambda(() hiZoomIn(win box) t))
         list("geDeleteHilightSet" lambda(() geDeleteHilightSet(set))))
       report = strcat(report atbTry(car(step) cadr(step)))

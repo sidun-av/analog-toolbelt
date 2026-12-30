@@ -157,7 +157,7 @@ class Show(unittest.TestCase):
         self.assertEqual(len(self.v.sets), 9)
         self.v.run('atbShowClear()')
         self.assertEqual(self.v.sets, [])
-        self.v.missing = {"geAddHilightLabel"}
+        self.v.missing = {"geAddHilightLabel", "hiGetViewBBox"}
         self.assertRegex(self.v.run('atbShowTest()'), r"geAddHilightLabel +DOES NOT WORK")
 
 
