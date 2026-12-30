@@ -28,6 +28,7 @@ Or install from source with `pip install .`, which gives you the command `atb`.
 | Question | Command |
 |---|---|
 | Where is this net, and what couples to it? | `atb view cell.gds --dspf cell.dspf --open` |
+| Can the agent show me the place in my own window? | `atbShow("M5" ?note "...")` in [Virtuoso](#an-agent-that-points) |
 | Which piece of metal makes this path resistive? | `atb rc cell.dspf INP --from INP --to M1:g` |
 | Is my matched pair matched after extraction? | `atb match cell.dspf INP INN --swap OUTN=OUTP` |
 | Is it matched as drawn, before extraction? | `atb symmetry cell.gds INP INN --swap OUTN=OUTP` |
@@ -114,6 +115,29 @@ atb view cell.gds --dspf cell.dspf --open
 **It has not been run in Virtuoso yet.** If you try it, please say how it went. Everything else works from
 the files Virtuoso already writes.
 
+### An agent that points
+
+An agent that drives Virtuoso, for example Claude Code through
+[virtuoso-bridge-lite](https://github.com/Arcadia-1/virtuoso-bridge-lite), reads the netlist and the GDS. You look
+at the schematic and the layout. [`skill/atb_show.il`](skill/atb_show.il) lets it point at things in your window:
+
+```
+atbShow("M5" ?note "leaves saturation at ss, -40 C")
+atbShow("net:VOUT1" ?note "210 Ohm, one via" ?view "layout")
+atbShowClear()
+```
+
+It frames the device, the net or the area, writes the note above it and zooms there. The marks are an overlay: the
+cellview is not changed, and read-only is fine. For a layout whose shapes do not know their net,
+`atb where cell.gds INP --note "..."` finds them in the GDS and prints the call.
+
+To set it up, load the file (`virtuoso-bridge load skill/atb_show.il`), and give the agent
+[`skills/virtuoso-pointer`](skills/virtuoso-pointer/SKILL.md), for Claude Code by copying the folder to
+`~/.claude/skills`. Then open any schematic and run `atbShowTest()`: it tries every call and says which ones work
+in your version. Its report has no names from your design.
+
+**This has not been run in Virtuoso yet**, only against a stand-in for its windows.
+
 ## What has been checked
 
 | Part | Checked against |
@@ -123,6 +147,7 @@ the files Virtuoso already writes.
 | 3D view with parasitics | KLayout-PEX extractions on sky130; **not yet** a commercial extraction with its GDS |
 | Corners | twelve public ADE exports, four of them with specs; with and without sweeps, corners and per-corner specs |
 | Operating points | public Spectre files, versions 18.1 to 25.1 |
+| Pointing in Virtuoso | an interpreter for this one file with stub windows; **not yet** Virtuoso |
 | Netlists | public ADE netlists for Spectre; SPICE and CDL only with small tests |
 
 ## Limits worth knowing

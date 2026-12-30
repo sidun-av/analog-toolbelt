@@ -51,6 +51,21 @@ def _layout(args):
     return cell, nets.Layout(st, polys, texts)
 
 
+def cmd_where(args):
+    """The places of a net as a call for skill/atb_show.il: for layouts whose shapes do not know their net."""
+    cell, layout = _layout(args)
+    shapes = [s for n in layout.find_net(args.net) for s in n.shapes if layout.stack.layers[s.layer].kind != "via"
+              and (not args.layer or layout.stack.layers[s.layer].name in args.layer)]
+    if not shapes:
+        raise ValueError("net %s has nothing on %s" % (args.net, ", ".join(args.layer or ["these layers"])))
+    shapes.sort(key=lambda s: -(s.box[2] - s.box[0]) * (s.box[3] - s.box[1]))
+    if len(shapes) > args.most:
+        sys.stderr.write("the %d largest of %d shapes\n" % (args.most, len(shapes)))
+    boxes = " ".join("list(%.3f:%.3f %.3f:%.3f)" % s.box for s in shapes[:args.most])
+    note = (args.note or args.net).replace("\\", "\\\\").replace('"', '\\"')
+    print('atbShow(list(%s) ?note "%s" ?view "layout" ?cell "%s")' % (boxes, note, cell))
+
+
 def cmd_view(args):
     from atb import dspf, view
     cell, layout = _layout(args)
@@ -172,6 +187,13 @@ def parser():
     q.add_argument("--title")
     q.add_argument("-o", "--output")
     q.add_argument("--open", action="store_true", help="open it in the browser")
+
+    q = add("where", cmd_where, "the places of a net as a call that marks them in Virtuoso (skill/atb_show.il)")
+    layout_args(q)
+    q.add_argument("net")
+    q.add_argument("--note", help="what to write beside it (default: the net)")
+    q.add_argument("--layer", action="append", help="only this layer of the stack, may repeat")
+    q.add_argument("--most", type=int, default=200, help="mark only this many shapes, the largest (default 200)")
 
     q = add("symmetry", cmd_symmetry, "compare two matched nets as drawn, before extraction")
     layout_args(q)
