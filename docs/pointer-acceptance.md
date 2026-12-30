@@ -3,6 +3,8 @@
 Nobody has run `atb_show.il` in Virtuoso yet. This is the check that would prove it, in the order in which a failure
 is cheapest to find. The first two steps take a minute and already answer most of it.
 
+Handing it to an agent? Give it [agent-check.md](agent-check.md).
+
 Use a scratch library and a cell of your own, `atbtest`: one transistor `M0`, one resistor, a wire labelled `OUT`,
 Check and Save. **Send text only, no pictures of a PDK**, and ask first if your company has rules about that.
 
