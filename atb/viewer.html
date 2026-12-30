@@ -161,8 +161,8 @@ function netState(){netPix.fill(255);const dim=S.sel>=0;if(dim)for(let i=0;i<NN;
  netPix[NW*(NH-1)*4]=dim?255:0;gl.bindTexture(gl.TEXTURE_2D,netTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,NW,NH,0,gl.RGBA,gl.UNSIGNED_BYTE,netPix);
  if(picked){gl.deleteTexture(picked.box);picked=null}
  if(dim){const on=new Set([S.sel,...S.heat.map(h=>h[0])]),q=[],p=[];for(let i=0;i<NS;i++)if(on.has(sN[i]))(i<NB?q:p).push(i);
-  if(q.length>NETMAX){const a=i=>(sB[i*4+2]-sB[i*4])*(sB[i*4+3]-sB[i*4+1]);q.sort((i,j)=>a(j)-a(i))}
-  const b=new Float32Array(8*BW*Math.max(1,Math.ceil(q.length/BW)));q.forEach((i,k)=>b.set(BF.subarray(i*8,i*8+8),k*8));picked={box:boxes(b),n:q.length,poly:p.map(i=>i-NB)}}}
+  const a=new Map(q.map(i=>[i,Math.sqrt((sB[i*4+2]-sB[i*4])*(sB[i*4+3]-sB[i*4+1]))]));q.sort((i,j)=>a.get(j)-a.get(i));
+  const b=new Float32Array(8*BW*Math.max(1,Math.ceil(q.length/BW)));q.forEach((i,k)=>b.set(BF.subarray(i*8,i*8+8),k*8));picked={box:boxes(b),n:q.length,size:q.map(i=>a.get(i)),poly:p.map(i=>i-NB)}}}
 function setup(C,pass,part,line,P){gl.useProgram(P.p);const u=P.u,lay=new Float32Array(NL*4);D.layers.forEach((l,i)=>lay.set([...hex(l.color),S.vis[i]?(isWell[i]?.22:1):0],i*4));
  gl.uniformMatrix4fv(u.M,false,C.M);gl.uniform4fv(u.layer,lay);gl.uniform1fv(u.lift,lift());gl.uniform1f(u.zs,S.zs);gl.uniform1i(u.nets,0);gl.uniform1i(u.pass,pass);gl.uniform1i(u.part,part);gl.uniform1f(u.line,line);
  if(P===cube){gl.uniform1i(u.box,1);const k=S.ortho?1e5:1;gl.uniform3f(u.eye,...C.e.map((e,i)=>e-(S.ortho?C.f[i]*k:0)))}
@@ -182,7 +182,7 @@ function trim(v,most){const count=px=>v.reduce((k,e)=>k+above(e,px),0);
 function plan(C,most,lines){const q=[],vs=inView(C,GR);if(most)q.sum=trim(vs,most);if(lines)for(const e of vs)e.m=above(e,OUTLINE);const bs=vs.filter(e=>!e.g.poly),ps=vs.filter(e=>e.g.poly),dim=S.sel>=0,add=(pass,part,line,P,v,first,n)=>{const e=q[q.length-1];if(!n)return;
   if(e&&e.pass===pass&&e.part===part&&e.line===line&&e.v===v&&e.first+e.n===first)e.n+=n;else q.push({pass,part,line,P,v,first,n})};
  const tiles=(pass,part,line,want)=>{for(const{g,n,m}of bs)if(want(g))add(pass,part,line,cube,vBox,g.from,line?m:n);for(const{g,n,m}of ps)if(want(g)){const s=line?l0:v0;add(pass,part,line,mesh,line?vLine:vMesh,s[g.from],s[g.from+(line?m:n)]-s[g.from])}},
- own=(pass,line)=>{add(pass,2,line,cube,picked.box,0,most?Math.min(picked.n,NETMAX):picked.n);for(const i of picked.poly){const s=line?l0:v0;add(pass,2,line,mesh,line?vLine:vMesh,s[i],s[i+1]-s[i])}};
+ own=(pass,line)=>{add(pass,2,line,cube,picked.box,0,line?above({g:picked,k:canvas.height/2/C.t/S.dist},OUTLINE):most?Math.min(picked.n,NETMAX):picked.n);for(const i of picked.poly){const s=line?l0:v0;add(pass,2,line,mesh,line?vLine:vMesh,s[i],s[i+1]-s[i])}};
  for(const pass of[0,1])for(const line of lines?[0,1]:[0]){if(dim){if(pass===1)tiles(1,1,line,()=>true);own(pass,line)}else tiles(pass,0,line,g=>isWell[g.l]===(pass===1))}
  return q}
 const GR=[...bx.groups,...pg.groups.map(g=>({...g,poly:true}))];let bound=null;
@@ -198,7 +198,9 @@ function fit(){const d=Math.min(devicePixelRatio||1,2),w=Math.round(canvas.clien
 
 const OUTLINE=6,PACE=33,T={most:2000,full:Infinity,sum:1,quick:0,job:null,timer:0};      // OUTLINE: px, smaller shapes have none; PACE, full, quick: ms; most: shapes in a moving frame
 function quick(){const[w,h]=fit(),C=camera(),t=performance.now();gl.bindFramebuffer(gl.FRAMEBUFFER,null);begin(w,h);const q=plan(C,T.most,false);for(const j of q)run(C,j);finish(C,w,h);wait();
- T.quick=performance.now()-t;const r=T.quick/PACE;if(r<.7||r>1.2)T.most=Math.max(300,Math.min(q.sum*1.6,T.most*Math.max(.4,Math.min(1.6,Math.pow(r,-.8)))))}
+ const was=T.quick,now=T.quick=performance.now()-t,slow=Math.min(was,now)/PACE,r=now/PACE;
+ if(slow>1.2)T.most=Math.max(300,Math.min(q.sum,T.most)*Math.max(.4,Math.pow(slow,-.8)));      // two slow frames, not one hiccup: fewer than were drawn
+ else if(r<.8&&q.sum>T.most*.9)T.most*=Math.min(3,Math.pow(r,-.8))}      // time to spare and shapes left out: more
 /* The whole picture, antialiased, in an off-screen buffer. */
 const deep=gl.createFramebuffer(),flat=gl.createFramebuffer(),dC=gl.createRenderbuffer(),dZ=gl.createRenderbuffer(),fT=gl.createTexture();let deepW=0,deepH=0;
 function target(w,h){if(deepW!==w||deepH!==h){deepW=w;deepH=h;const n=Math.min(4,gl.getParameter(gl.MAX_SAMPLES));gl.bindRenderbuffer(gl.RENDERBUFFER,dC);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.RGBA8,w,h);gl.bindRenderbuffer(gl.RENDERBUFFER,dZ);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.DEPTH_COMPONENT24,w,h);

@@ -1,12 +1,16 @@
 import contextlib
 import io
 import os
+import re
+import shutil
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
+from atb import gds  # noqa: E402
 from atb.cli import main  # noqa: E402
 from skill_sim import Obj, Skill, SkillError, Virtuoso, metal, wire  # noqa: E402
 
@@ -160,6 +164,38 @@ class Show(unittest.TestCase):
         self.v.missing = {"geAddHilightLabel", "hiGetViewBBox"}
         self.assertRegex(self.v.run('atbShowTest()'), r"geAddHilightLabel +DOES NOT WORK")
 
+    def test_self_test_twice_leaves_nothing_behind(self):
+        self.schematic()
+        self.v.run('atbShowTest()')
+        self.v.run('atbShowTest()')
+        self.assertEqual(self.v.run('atbShowClear()'), "9 marks removed")
+        self.assertEqual(self.v.sets, [])
+
+    def test_self_test_with_nothing_to_try_is_no_failure(self):
+        self.v.current = self.v.open("ota", "layout")
+        self.v.open("bias", "layout")
+        self.v.current = None
+        self.fails('atbShowTest()', "several windows")
+        said = self.v.run('atbShowTest(?cell "ota")')
+        self.assertNotIn("DOES NOT", said)
+        for name in ("geAddHilightFig", "dbFindAnyInstByName", "dbFindNetByName"):
+            self.assertRegex(said, name + " +nothing here to try it on")
+
+    def test_a_layout_without_nets_points_to_the_way_out(self):
+        self.v.current = self.v.open("ota", "layout")
+        self.fails('atbShow("net:INP")', "no net INP", "atb where")
+
+    def test_one_lost_mark_does_not_stop_the_others(self):
+        w = self.v.current = self.v.open("ota", "schematic", [("M%d" % i, 3 * i, 0, "nch") for i in (5, 6, 7)])
+        for name in ("M5", "M6", "M7"):
+            self.v.run('atbShow("%s" ?zoom nil)' % name)
+        w.cellView.instances.pop(1)
+        for _ in range(2):
+            self.assertIn("2 marks in lib/ota/schematic; 1 no longer found", self.v.run('atbShowRedraw()'))
+            self.assertEqual(len(self.v.sets), 2)
+        self.v.run('atbShowFit()')
+        self.assertEqual(len(self.v.sets), 2)
+
 
 class Where(unittest.TestCase):
     GDS = os.path.join(HERE, "..", "examples", "pair_bad.gds")
@@ -179,6 +215,19 @@ class Where(unittest.TestCase):
         boxes = [i[1] for i in v.sets[-1].items if i[0] == "rect"]
         self.assertAlmostEqual(min(b[0][0] for b in boxes), -7.0)
         self.assertEqual([i[2] for i in v.sets[-1].items if i[0] == "text"], ['one "via"'])
+
+    def test_a_ring_is_not_the_block_inside_it(self):
+        ring = [(0, 0), (100, 0), (100, 100), (0, 100), (0, 0), (1, 1), (1, 99), (99, 99), (99, 1), (1, 1)]
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        path = os.path.join(folder, "ring.gds")
+        gds.write(path, {"ring": {"polys": [((68, 20), ring)], "texts": [((68, 5), 50, 0.5, "VSS")]}})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(main(["where", path, "VSS", "--stack", "sky130"]), 0)
+        boxes = [tuple(map(float, b)) for b in re.findall(r"list\(([-\d.]+):([-\d.]+) ([-\d.]+):([-\d.]+)\)", out.getvalue())]
+        self.assertEqual(len(boxes), 4)
+        self.assertAlmostEqual(sum((c - a) * (d - b) for a, b, c, d in boxes), 100 * 100 - 98 * 98)
 
     def test_limits_and_mistakes(self):
         code, line, err = self.atb("VSS", "--most", "2")

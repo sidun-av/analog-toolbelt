@@ -54,14 +54,15 @@ def _layout(args):
 def cmd_where(args):
     """The places of a net as a call for skill/atb_show.il: for layouts whose shapes do not know their net."""
     cell, layout = _layout(args)
-    shapes = [s for n in layout.find_net(args.net) for s in n.shapes if layout.stack.layers[s.layer].kind != "via"
-              and (not args.layer or layout.stack.layers[s.layer].name in args.layer)]
-    if not shapes:
+    # pieces, not shapes: the box around a guard ring is the whole block inside it
+    places = [p[:4] for n in layout.find_net(args.net) for s in n.shapes if layout.stack.layers[s.layer].kind != "via"
+              and (not args.layer or layout.stack.layers[s.layer].name in args.layer) for p in s.pieces]
+    if not places:
         raise ValueError("net %s has nothing on %s" % (args.net, ", ".join(args.layer or ["these layers"])))
-    shapes.sort(key=lambda s: -(s.box[2] - s.box[0]) * (s.box[3] - s.box[1]))
-    if len(shapes) > args.most:
-        sys.stderr.write("the %d largest of %d shapes\n" % (args.most, len(shapes)))
-    boxes = " ".join("list(%.3f:%.3f %.3f:%.3f)" % s.box for s in shapes[:args.most])
+    places.sort(key=lambda b: -(b[2] - b[0]) * (b[3] - b[1]))
+    if len(places) > args.most:
+        sys.stderr.write("the %d largest of %d pieces\n" % (args.most, len(places)))
+    boxes = " ".join("list(%.3f:%.3f %.3f:%.3f)" % b for b in places[:args.most])
     note = (args.note or args.net).replace("\\", "\\\\").replace('"', '\\"')
     print('atbShow(list(%s) ?note "%s" ?view "layout" ?cell "%s")' % (boxes, note, cell))
 
@@ -193,7 +194,7 @@ def parser():
     q.add_argument("net")
     q.add_argument("--note", help="what to write beside it (default: the net)")
     q.add_argument("--layer", action="append", help="only this layer of the stack, may repeat")
-    q.add_argument("--most", type=int, default=200, help="mark only this many shapes, the largest (default 200)")
+    q.add_argument("--most", type=int, default=200, help="mark only this many pieces, the largest (default 200)")
 
     q = add("symmetry", cmd_symmetry, "compare two matched nets as drawn, before extraction")
     layout_args(q)
