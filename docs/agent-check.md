@@ -7,6 +7,8 @@ rulers, layers and pictures (part D) have not run in any Virtuoso. Any other ver
 everything under "Not checked yet" in `docs/pointer-acceptance.md`. An honest "this line does not work, and here is the
 message" is the result we need.
 
+Checking the branch `feat/view`? Begin with [note-to-agent.md](note-to-agent.md), which is shorter.
+
 ## 1. Before you start
 
 - A Virtuoso that the user is licensed to run, with Cadence's own licence check in place. If the installation has been
