@@ -81,8 +81,9 @@ def decompose(points):
     return done
 
 
-def boxes(p, most=40):
-    """Rectangles that follow a piece. One box around a slanted wire would cover everything beside it."""
+def boxes(p, step=0.0):
+    """Rectangles that follow a piece. One box around a slanted wire would cover everything beside it.
+    step: how far a box may lean over, at least; larger means fewer boxes."""
     if is_rect(p):
         return [p[:4]]
     edges = [(a, b) for a, b in zip(p[4], p[4][1:] + p[4][:1]) if abs(a[1] - b[1]) > EPS]
@@ -93,7 +94,7 @@ def boxes(p, most=40):
         return min(xs), max(xs)
     y0, y1 = p[1], p[3]
     (l0, r0), (l1, r1), (l, r) = ends(y0), ends(y1), ends(0.5 * (y0 + y1))
-    n = max(1, min(most, int(max(abs(l1 - l0), abs(r1 - r0)) / max(r - l, 1e-3)) + 1))
+    n = min(40, int(max(abs(l1 - l0), abs(r1 - r0)) / max(r - l, step, 1e-3)) + 1)
     cuts = [y0 + (y1 - y0) * i / n for i in range(n)] + [y1]
     return [(min(ends(a)[0], ends(b)[0]), a, max(ends(a)[1], ends(b)[1]), b) for a, b in zip(cuts, cuts[1:])]
 

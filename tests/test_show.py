@@ -131,6 +131,12 @@ class Show(unittest.TestCase):
         self.fails('atbShow("M5" ?view "layout")', "no open window shows a cell as layout;")
         self.fails('atbShow("M5" ?view "layout" ?cell "ota")', "no open window shows ota as layout;")
         self.fails('atbShow("M5" ?cell "nope")', "no open window shows nope;")
+        twin = self.v.open("ota", "schematic", [("M5", 7, 7, "nch")])
+        twin.cellView.libName = "old"
+        self.v.current = None
+        self.fails('atbShow("M5" ?cell "ota")', "old/ota/schematic", "lib/ota/schematic", '"lib/cell"')
+        self.assertIn("old/ota/schematic", self.v.run('atbShow("M5" ?cell "old/ota")'))
+        self.v.windows.remove(twin)
         self.v.windows.append(Obj(cellView=self.v.windows[0].cellView, view=[[0, 0], [9, 9]]))
         self.v.run('atbShow("M5" ?cell "ota")')           # the same cellview twice is no question
 
@@ -192,7 +198,7 @@ class Show(unittest.TestCase):
         self.v.missing = {"geCreateHilightSet"}
         said = self.v.run('atbShowTest()')
         self.assertRegex(said, r"atbShow, a net +DOES NOT WORK")
-        self.assertRegex(said, r"atbShowFit +works|atbShowFit +DOES NOT WORK")
+        self.assertRegex(said, r"atbShowRedraw +DOES NOT WORK(.|\n)*atbShowFit +DOES NOT WORK")
         self.assertIn("Nothing could be drawn", said)
         for name in ("ota", "lib/", "M5", "OUT", "I0"):
             self.assertNotIn(name, said)
@@ -200,11 +206,24 @@ class Show(unittest.TestCase):
         self.v.builtin["geAddHilightLine"] = lambda *a: None
         self.assertRegex(self.v.run('atbShowTest()'), r"geAddHilightLine +DOES NOT WORK: returned nil")
 
+    def test_a_frame_that_virtuoso_does_not_confirm(self):
+        self.schematic()
+        self.assertNotIn("confirm", self.v.run('atbShow("M5")'))
+        for name in ("geAddHilightRectangle", "geAddHilightLine", "geAddHilightFig"):
+            self.v.builtin[name] = lambda *a: None
+        self.assertIn("does not confirm the frame", self.v.run('atbShow("M5")'))
+        self.assertRegex(self.v.run('atbShowTest()'), r"frames are confirmed +DOES NOT WORK")
+
     def test_the_reason_leaves_out_names(self):
         for value, said in (('list("car" 0 t nil list("*Error* car: argument #1 should be a list" 5 "M5" nil))',
                              "*Error* car: argument #1 should be a list 5 nil"),
                             ('list("f" 0 t nil list("*Error* eval: undefined function" \'geNope))',
                              "*Error* eval: undefined function geNope"),
+                            # two replies of a real Virtuoso, from the tests of virtuoso-bridge-lite
+                            ('list("car" 0 t nil list("*Error* car: argument #1 should be a list (type template = \\"l\\")" 1))',
+                             '*Error* car: argument #1 should be a list (type template = "l") 1'),
+                            ('list("eval" 0 t nil list("*Error* eval: undefined function" \'vbFixture))',
+                             "*Error* eval: undefined function vbFixture"),
                             ('"plain"', "plain"), ('nil', "no message"), ('list(1 2)', "no message")):
             self.assertEqual(self.v.run("atbReason(%s)" % value), said)
 
@@ -253,7 +272,7 @@ class Show(unittest.TestCase):
         w.edited = self.v.open("ota", "layout", [("|M5", 1, 1, "nch")]).cellView
         self.v.windows.pop()
         w.at = (100, 100)
-        self.assertIn("lib/ota/layout", self.v.run('atbShow("M5")'))
+        self.assertIn("lib/ota/layout, colour 1; it is edited in place inside top", self.v.run('atbShow("M5")'))
         self.assertIs(self.v.sets[-1].cellView, w.edited)
         self.assertEqual(self.items("rect"), [("rect", [[1, 1], [2, 2]])], "marked in the coordinates of the edited cell")
         for call in ('atbShow("M5" ?cell "ota")', 'atbShowFit()', 'atbShowFit(?cell "ota")'):
@@ -261,6 +280,11 @@ class Show(unittest.TestCase):
             self.v.run(call)
             (x0, y0), (x1, y1) = w.view
             self.assertTrue(98 < x0 < 101 and 102 < x1 < 105 and 98 < y0 < 101 and 102 < y1 < 105, (call, w.view))
+        for call in ('atbShow("I0" ?cell "top")', 'atbShow(list(100:100 101:101) ?cell "top")', 'atbShowFit(?cell "top")'):
+            w.view = [[0, 0], [10, 10]]
+            self.assertNotIn("in place", self.v.run(call))     # the cell around it, in its own coordinates
+            self.assertIs(self.v.sets[-1].cellView, w.cellView)
+            self.assertTrue(97 < w.view[0][0] < 101 < w.view[1][0] < 104, (call, w.view))
         self.assertNotIn("DOES NOT", self.v.run('atbShowTest()'))
 
     def test_arrays_of_devices(self):
@@ -447,6 +471,21 @@ class Where(unittest.TestCase):
         self.assertEqual((min(b[1] for b in boxes), max(b[3] for b in boxes)), (0, 10))
         _, line, _ = self.drawn([((68, 20), [(0, 0), (3, 0), (0, 2)])], [((68, 5), .5, .5, "A")], "A")
         self.assertEqual(max(b[2] for b in self.boxes(line)), 3)       # a triangle has a side without length
+
+    def test_a_coil_keeps_all_its_sides(self):
+        turns = [(0, 0), (30, 0), (40, 10), (40, 40), (30, 50), (0, 50), (-10, 40), (-10, 10)]
+        polys = []
+        for k in range(3):                                  # three rings of eight sides, .5 wide, joined by a bar
+            ring = [(x + (x > 15) * 2 * k - (x < 15) * 2 * k, y + (y > 25) * 2 * k - (y < 25) * 2 * k) for x, y in turns]
+            for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+                polys.append(((68, 20), [(x0, y0), (x1, y1), (x1, y1 + .5), (x0, y0 + .5)] if x0 != x1 else
+                              [(x0, min(y0, y1)), (x0 + .5, min(y0, y1)), (x0 + .5, max(y0, y1) + .5), (x0, max(y0, y1) + .5)]))
+        polys.append(((68, 20), [(10, -5), (11, -5), (11, 1), (10, 1)]))
+        code, line, err = self.drawn(polys, [((68, 5), 15, .2, "RF")], "RF", "--most", "100")
+        boxes = self.boxes(line)
+        self.assertEqual((code, "largest" in err), (0, False), err)
+        self.assertLessEqual(len(boxes), 100)
+        self.assertGreater(len(boxes), 50)
 
     def test_notes(self):
         code, _, err = self.atb("INP", "--note", "210 \u03a9")

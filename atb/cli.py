@@ -70,18 +70,29 @@ def cmd_where(args):
         if len(names) > 1:
             sys.stderr.write("SHORT? what is marked carries the labels %s\n" % ", ".join(names))
     # pieces, not shapes: the box around a guard ring is the whole block inside it
-    places = []
+    pieces = []
     for net in hits:
         for s in net.shapes:
             layer = layout.stack.layers[s.layer]
             if layer.name in args.layer if args.layer else layer.kind != "via":
-                places += [b for p in s.pieces for b in geom.boxes(p)]
-    if not places:
+                pieces += s.pieces
+    if not pieces:
         raise ValueError("net %s has nothing on %s" % (args.net, ", ".join(args.layer or ["these layers"])))
-    places.sort(key=lambda b: -(b[2] - b[0]) * (b[3] - b[1]))
-    if len(places) > args.most:
-        sys.stderr.write("the %d largest of %d pieces\n" % (args.most, len(places)))
-    boxes = " ".join("list(%.3f:%.3f %.3f:%.3f)" % b for b in places[:args.most])
+    pieces.sort(key=lambda p: -abs(geom.area(p[4])))
+    longest = max(p[3] - p[1] for p in pieces)
+    for part in (0, 1 / 64.0, 1 / 32.0, 1 / 16.0, 1 / 8.0):      # coarser slanted wires, before a piece is left out
+        places = [geom.boxes(p, longest * part) for p in pieces]
+        if sum(map(len, places)) <= args.most:
+            break
+    kept, total = [], 0
+    for some in places:
+        total += len(some)
+        if total > args.most and kept:
+            break
+        kept.append(some)
+    if len(kept) < len(pieces):
+        sys.stderr.write("the %d largest of %d pieces\n" % (len(kept), len(pieces)))
+    boxes = " ".join("list(%.3f:%.3f %.3f:%.3f)" % b for some in kept for b in some)
     note = note.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
     print('atbShow(list(%s) ?note "%s" ?view "layout" ?cell "%s")' % (boxes, note, cell))
 

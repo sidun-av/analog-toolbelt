@@ -154,11 +154,11 @@ function camera(){const cp=Math.cos(S.pitch),sp=Math.sin(S.pitch),cy=Math.cos(S.
    There may be no GPU. While the view moves, a frame leaves out what is small on the screen, by as much as this
    machine needs to stay smooth. When it rests, the whole picture is drawn in slices beside the one on show. */
 let picked=[];                      // the selected net and the coloured ones, each in groups and a buffer of its own
-function pickOut(nets){const q=[],p=[],b=[];for(let i=0;i<NS;i++)if(nets.has(sN[i]))(i<NB?q:p).push(i);
+function pickOut(nets){const q=[],p=[];for(let i=0;i<NS;i++)if(nets.has(sN[i]))(i<NB?q:p).push(i);
  const a=arrange(q.length,(i,B,j)=>B.set(sB.subarray(q[i]*4,q[i]*4+4),j),i=>sL[q[i]]),F=new Float32Array(8*BW*Math.max(1,Math.ceil(q.length/BW)));
  a.o.forEach((i,k)=>F.set(BF.subarray(q[i]*8,q[i]*8+8),k*8));
- for(const i of p)b.push(Math.max(sB[i*4+2]-sB[i*4],sB[i*4+3]-sB[i*4+1]));
- return{box:boxes(F),groups:a.groups,poly:p.map((i,k)=>({i:i-NB,l:sL[i],s:b[k]})),least:b.slice().sort((x,y)=>y-x)[1999]||0}}      // polygons are drawn one by one: 2000 while moving
+ const poly=p.map(i=>({i:i-NB,l:sL[i],s:Math.max(sB[i*4+2]-sB[i*4],sB[i*4+3]-sB[i*4+1])}));poly.slice().sort((x,y)=>y.s-x.s).forEach((e,r)=>e.rank=r);
+ return{box:boxes(F),groups:a.groups,poly}}
 function netState(){netPix.fill(255);const dim=S.sel>=0;if(dim)for(let i=0;i<NN;i++)netPix[i*4+3]=0;
  for(const[n,c]of S.heat){netPix.set(c.map(x=>x*255),n*4);netPix[n*4+3]=190}
  if(dim)netPix[S.sel*4+3]=S.flow?100:255;
@@ -182,13 +182,13 @@ function trim(v,most){const count=px=>v.reduce((k,e)=>k+above(e,px),0);
  const f=hi>lo?(most-n1)/Math.max(1,n0-n1):0;let sum=0;for(const e of v){const a=above(e,hi);sum+=e.n=a+Math.round((above(e,lo)-a)*f)}return sum}
 /* A frame as a list of jobs {pass,part,line,P,v,first,n}: boxes count instances, polygons count vertices. */
 function plan(C,most,lines){const q=[],vs=inView(C,GR),nets=picked.map(p=>({p,vs:inView(C,p.groups)}));
- if(most){let sum=0;for(const n of nets)sum+=trim(n.vs,Math.max(2000,(most-sum)/2));q.sum=sum+trim(vs,Math.max(300,most-sum))}      // the selected net comes first
+ if(most){let sum=0;for(const n of nets){const own=Math.max(2000,(most-sum)/2);n.polys=own/2;sum+=trim(n.vs,own)+Math.min(n.p.poly.length,n.polys)}q.sum=sum+trim(vs,Math.max(300,most-sum))}      // the selected net comes first
  if(lines)for(const v of[vs,...nets.map(n=>n.vs)])for(const e of v)e.m=above(e,OUTLINE);
  const bs=vs.filter(e=>!e.g.poly),ps=vs.filter(e=>e.g.poly),dim=S.sel>=0,add=(pass,part,line,P,v,first,n)=>{const e=q[q.length-1];if(!n)return;
   if(e&&e.pass===pass&&e.part===part&&e.line===line&&e.v===v&&e.first+e.n===first)e.n+=n;else q.push({pass,part,line,P,v,first,n})};
  const tiles=(pass,part,line,want)=>{for(const{g,n,m}of bs)if(want(g))add(pass,part,line,cube,vBox,g.from,line?m:n);for(const{g,n,m}of ps)if(want(g)){const s=line?l0:v0;add(pass,part,line,mesh,line?vLine:vMesh,s[g.from],s[g.from+(line?m:n)]-s[g.from])}},
- own=(pass,line)=>{const s=line?l0:v0;for(const{p,vs}of nets){for(const{g,n,m}of vs)add(pass,2,line,cube,p.box,g.from,line?m:n);
-  for(const e of p.poly)if(S.vis[e.l]&&!(most&&e.s<p.least))add(pass,2,line,mesh,line?vLine:vMesh,s[e.i],s[e.i+1]-s[e.i])}};
+ own=(pass,line)=>{const s=line?l0:v0;for(const{p,vs,polys}of nets){for(const{g,n,m}of vs)add(pass,2,line,cube,p.box,g.from,line?m:n);
+  for(const e of p.poly)if(S.vis[e.l]&&!(most&&e.rank>=polys))add(pass,2,line,mesh,line?vLine:vMesh,s[e.i],s[e.i+1]-s[e.i])}};
  for(const pass of[0,1])for(const line of lines?[0,1]:[0]){if(dim){if(pass===1)tiles(1,1,line,()=>true);if(pass===0||S.flow)own(pass,line)}      // a picked net is solid, except under the resistance colours
   else tiles(pass,0,line,g=>isWell[g.l]===(pass===1))}
  return q}

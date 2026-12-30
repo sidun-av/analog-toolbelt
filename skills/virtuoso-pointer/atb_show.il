@@ -39,28 +39,38 @@ procedure(atbUnion(boxes)
   )
 )
 
-;; The cellview to look things up in and to mark. While a cell is edited in place it is not the one the window shows.
-procedure(atbCv(win)
-  when(win~>cellView car(errset(geGetEditCellView(win) nil)) || win~>cellView)
-)
-
 procedure(atbPlace(cv)
   strcat(cv~>libName "/" cv~>cellName "/" cv~>viewName)
 )
 
-;; Schematics and layouts; another view, such as a symbol, only when it is asked for by name.
+;; Schematics and layouts; another view, such as a symbol, only when it is asked for by name. A cell is "ota" or
+;; "lib/ota".
 procedure(atbFits(cv view cell)
   cv && if(view cv~>viewName == view member(cv~>cellViewType list("schematic" "maskLayout"))) &&
-    (!cell || cv~>cellName == cell)
+    (!cell || cv~>cellName == cell || strcat(cv~>libName "/" cv~>cellName) == cell)
+)
+
+;; The cellview to look things up in and to mark. While a cell is edited in place there are two in the window: the
+;; edited one comes first, the one around it when it is asked for by name.
+procedure(atbCv(win view cell)
+  let((shown edited)
+    shown = win~>cellView
+    edited = when(shown car(errset(geGetEditCellView(win) nil)))
+    cond(
+      (atbFits(edited view cell) edited)
+      (atbFits(shown view cell) shown)
+      (t nil)
+    )
+  )
 )
 
 ;; The window to draw in: the current one if it fits, else the only one that does. Never a guess.
 procedure(atbWindow(view cell)
   let((fit places now)
-    fit = setof(w hiGetWindowList() atbFits(atbCv(w) view cell))
+    fit = setof(w hiGetWindowList() atbCv(w view cell))
     now = hiGetCurrentWindow()
     foreach(w fit
-      unless(member(atbPlace(atbCv(w)) places) places = cons(atbPlace(atbCv(w)) places))
+      unless(member(atbPlace(atbCv(w view cell)) places) places = cons(atbPlace(atbCv(w view cell)) places))
     )
     cond(
       (!fit
@@ -68,7 +78,8 @@ procedure(atbWindow(view cell)
           if(view || cell strcat(if(cell cell "a cell") if(view strcat(" as " view) "")) "a schematic or a layout")))
       (member(now fit) now)
       (length(places) == 1 car(fit))
-      (t error("atb: several windows are open (%s); say which with ?view and ?cell" buildString(places ", ")))
+      (t error("atb: several windows are open (%s); say which with ?view and ?cell \"lib/cell\""
+        buildString(places ", ")))
     )
   )
 )
@@ -189,14 +200,16 @@ procedure(atbViewHeight(win)
 
 ;; The note stands above the marked place, its size follows the view. If it cannot be drawn, the frame stays.
 procedure(atbDraw(win cv mark)
-  let((set height x y drawn (shapes car(atbResolve(cv mark->target))))
+  let((set height x y drawn sure (shapes car(atbResolve(cv mark->target))))
     set = geCreateHilightSet(cv list(sprintf(nil "y%d" mark->color) "drawing"))
     unless(set error("atb: this process has no colour %d; try another ?color" mark->color))
     mark->set = set
     mark->mute = nil
     foreach(s shapes
-      when(errset(atbDrawShape(set s) nil) drawn = t)
+      drawn = errset(atbDrawShape(set s) nil) || drawn
+      when(car(drawn) sure = t)
     )
+    mark->sure = sure                            ; the reference promises an object for each shape, nil means failure
     unless(drawn
       atbErase(mark)
       error("atb: Virtuoso would not draw the mark; atbShowTest() tells why")
@@ -250,16 +263,15 @@ procedure(atbNextColor(marks)
   )
 )
 
-procedure(atbMark(win target note color zoom)
-  let((cv found mark marks old)
+procedure(atbMark(win cv target note color zoom)
+  let((found mark marks old)
     unless(stringp(note) error("atb: ?note is a text in quotes"))
     unless(!color || (fixp(color) && color >= 1 && color <= 9) error("atb: ?color is a number from 1 to 9"))
-    cv = atbCv(win)
     found = atbResolve(cv target)
     old = arrayref(atbMarks atbPlace(cv))
     marks = setof(m old !equal(m->target target))
     mark = list(nil 'target target 'note note 'color if(color color atbNextColor(marks)) 'box cadr(found)
-      'set nil 'mute nil)
+      'set nil 'mute nil 'sure nil)
     when(zoom atbZoom(win cv cadr(found)))
     atbDraw(win cv mark)
     foreach(m old                                ; the old mark goes only after the new one is there
@@ -267,19 +279,22 @@ procedure(atbMark(win target note color zoom)
     )
     setarray(atbMarks atbPlace(cv) append(marks list(mark)))
     hiRedraw(win)
-    sprintf(nil "marked in %s, colour %d%s%s" atbPlace(cv) mark->color caddr(found)
+    sprintf(nil "marked in %s, colour %d%s%s%s%s" atbPlace(cv) mark->color caddr(found)
+      if(cv == win~>cellView "" strcat("; it is edited in place inside " win~>cellView~>cellName))
+      if(mark->sure "" "; Virtuoso does not confirm the frame, ask whether it is there")
       if(mark->mute "; the note could not be drawn, say it in the chat" ""))
   )
 )
 
 procedure(atbShow(target @key (note "") (color nil) (zoom t) (view nil) (cell nil))
-  atbMark(atbWindow(view cell) target note color zoom)
+  let(((win atbWindow(view cell)))
+    atbMark(win atbCv(win view cell) target note color zoom)
+  )
 )
 
 ;; Draw all marks of a window again, where their targets are now. A device may have been moved, renamed or deleted.
-procedure(atbDrawAll(win zoom)
-  let((cv marks found kept (drawn 0))
-    cv = atbCv(win)
+procedure(atbDrawAll(win cv zoom)
+  let((marks found kept (drawn 0))
     marks = arrayref(atbMarks atbPlace(cv))
     foreach(m marks
       found = car(errset(atbResolve(cv m->target) nil))
@@ -300,13 +315,16 @@ procedure(atbDrawAll(win zoom)
 )
 
 procedure(atbShowRedraw(@key (view nil) (cell nil))
-  atbDrawAll(atbWindow(view cell) nil)
+  let(((win atbWindow(view cell)))
+    atbDrawAll(win atbCv(win view cell) nil)
+  )
 )
 
 procedure(atbShowFit(@key (view nil) (cell nil))
-  let(((win atbWindow(view cell)))
-    unless(arrayref(atbMarks atbPlace(atbCv(win))) error("atb: nothing is marked in %s" atbPlace(atbCv(win))))
-    atbDrawAll(win t)
+  let((cv (win atbWindow(view cell)))
+    cv = atbCv(win view cell)
+    unless(arrayref(atbMarks atbPlace(cv)) error("atb: nothing is marked in %s" atbPlace(cv)))
+    atbDrawAll(win cv t)
   )
 )
 
@@ -408,7 +426,7 @@ procedure(atbFacts(cv)
 procedure(atbShowTest(@key (view nil) (cell nil))
   let((win cv place kept set sets box size dirty inst net (report ""))
     win = atbWindow(view cell)
-    cv = atbCv(win)
+    cv = atbCv(win view cell)
     place = atbPlace(cv)
     kept = arrayref(atbMarks place)
     foreach(m append(kept arrayref(atbMarks "self-test")) atbErase(m))
@@ -434,15 +452,17 @@ procedure(atbShowTest(@key (view nil) (cell nil))
         list("dbFindNetByName" lambda(() dbFindNetByName(cv net)) net)
         list("hiGetViewBBox" lambda(() hiGetViewBBox(win)) t)
         list("hiRaiseWindow" lambda(() hiRaiseWindow(win) t) t)
-        list("atbShow, a device" lambda(() atbMark(win inst "a note that is long enough for two lines" nil t)) inst)
-        list("atbShow, a net" lambda(() atbMark(win strcat("net:" net) "a net" nil nil)) net)
-        list("atbShow, an area" lambda(() atbMark(win list(car(box) cadr(box)) "an area" nil t)) t)
-        list("atbShow, the same again" lambda(() atbMark(win list(car(box) cadr(box)) "again" nil nil)) t)
-        list("a wrong name is refused" lambda(() !errset(atbMark(win "no such device" "" nil nil) nil)) t)
+        list("atbShow, a device" lambda(() atbMark(win cv inst "a note that is long enough for two lines" nil t)) inst)
+        list("atbShow, a net" lambda(() atbMark(win cv strcat("net:" net) "a net" nil nil)) net)
+        list("atbShow, an area" lambda(() atbMark(win cv list(car(box) cadr(box)) "an area" nil t)) t)
+        list("atbShow, the same again" lambda(() atbMark(win cv list(car(box) cadr(box)) "again" nil nil)) t)
+        list("a wrong name is refused" lambda(() !errset(atbMark(win cv "no such device" "" nil nil) nil)) t)
         list("notes" lambda(() arrayref(atbMarks place) && !exists(m arrayref(atbMarks place) m->mute)) t)
         list("atbShowList" lambda(() atbShowList()) t)
-        list("atbShowRedraw" lambda(() atbDrawAll(win nil)) t)
-        list("atbShowFit" lambda(() atbDrawAll(win t)) t))
+        list("frames are confirmed"
+          lambda(() arrayref(atbMarks place) && !exists(m arrayref(atbMarks place) !m->sure)) t)
+        list("atbShowRedraw" lambda(() atbDrawAll(win cv nil) exists(m arrayref(atbMarks place) m->set)) t)
+        list("atbShowFit" lambda(() atbDrawAll(win cv t) exists(m arrayref(atbMarks place) m->set)) t))
       report = strcat(report atbTry(car(step) cadr(step) caddr(step)))
     )
     foreach(m arrayref(atbMarks place) atbErase(m))
@@ -465,7 +485,7 @@ procedure(atbShowTest(@key (view nil) (cell nil))
       cond((dirty "cannot tell, it had unsaved changes before") (cv~>modifiedButNotSaved "NO, it is marked as modified")
         (t "yes"))))
     setarray(atbMarks "self-test"
-      mapcar(lambda((s) list(nil 'target "self-test" 'note "" 'color 1 'box box 'set s 'mute nil)) sets))
+      mapcar(lambda((s) list(nil 'target "self-test" 'note "" 'color 1 'box box 'set s 'mute nil 'sure t)) sets))
     hiRedraw(win)
     printf("%s" report)
     strcat(report
