@@ -52,7 +52,7 @@ most. Click a neighbour to colour it. **Spread** lifts the layers apart, **Cut**
 It needs no graphics card. While the view moves, the smallest shapes are left out, as many as your machine needs to
 stay smooth; when it stops, everything is drawn. With software rendering on a laptop processor (Apple M4), a layout
 of 114 000 shapes moves at 25 to 30 ms a frame and is complete 0.3 s after it stops; one of 467 000 shapes moves
-just as well and is complete after 2 s. Expect a slower server to leave out more. If the browser says that WebGL 2 is
+just as well and is complete within a second. Expect a slower server to leave out more. If the browser says that WebGL 2 is
 missing: in Firefox set `webgl.force-enabled` to true in `about:config`; start Chrome with
 `--enable-unsafe-swiftshader`.
 
