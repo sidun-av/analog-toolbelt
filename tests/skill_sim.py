@@ -5,12 +5,14 @@ strict on purpose: anything outside the subset, an attribute that no database ob
 arguments and a variable that was not declared are errors, not guesses. The argument counts are those of Cadence's
 reference. It cannot prove that Virtuoso's own functions behave as the stubs do; atbShowTest() is there for that.
 """
+import os
 import re
 
 TOKEN = re.compile(r'''\s+|;[^\n]*|(?P<str>"(?:[^"\\]|\\.)*")|(?P<num>\d+\.\d+|\d+)|(?P<key>[?@][A-Za-z]\w*)
-    |(?P<id>[A-Za-z_]\w*)|(?P<op>->|~>|\.(?=[A-Za-z])|==|!=|<=|>=|&&|\|\||[-+*/<>=!:'()])''', re.X)
+    |(?P<id>[A-Za-z_]\w*)|(?P<op>->|~>|\?(?![A-Za-z])|\.(?=[A-Za-z])|==|!=|<=|>=|&&|\|\||[-+*/<>=!:'()])''', re.X)
 ATTRIBUTES = set("libName cellName viewName cellView displayCellView cellViewType bBox instances nets shapes name figs "
-                 "term pins fig objType points enable modifiedButNotSaved".split())
+                 "term pins fig objType points enable modifiedButNotSaved layerName width dimmingOn dimmingScope "
+                 "dimmingIntensity".split())
 LEVELS = [["="], [":"], ["||"], ["&&"], ["==", "!="], ["<", "<=", ">", ">="], ["+", "-"], ["*", "/"]]
 
 
@@ -149,6 +151,8 @@ def fmt(form, args):
             return show(v)
         if m.group(2) == "s" and not isinstance(v, str):
             raise SkillError("%%s wants a string, got %r" % (v,))
+        if m.group(2) == "f" and not isinstance(v, float):
+            raise SkillError("%%f wants a floating-point number, got %r" % (v,))
         if m.group(2) == "d" and not isinstance(v, int):
             raise SkillError("%%d wants an integer, got %r" % (v,))
         return ("%" + m.group(1) + m.group(2)) % v
@@ -200,9 +204,27 @@ class Skill(object):
             "arrayref": lambda t, k: t.get(k), "setarray": lambda t, k, v: t.set(k, v),
             "boundp": lambda s: any(s in d for d in self.scopes) or None,
             "funcall": lambda f, *a: self.apply(f, a, {}),
-            "mapcar": lambda f, l: [self.apply(f, [x], {}) for x in self.items(l)] or None,
+            "apply": lambda f, l: self.apply(self.funcs.get(f) or self.builtin[f], self.items(l), {}),
+            "mapcar": lambda f, l: [self.apply((self.funcs.get(f) or self.builtin[f]) if isinstance(f, Sym) else f, [x], {})
+                                    for x in self.items(l)] or None,
+            "sqrt": lambda x: float(x) ** 0.5, "get_pname": self.pname, "isFile": lambda p: os.path.isfile(p) or None,
+            "isCallable": lambda s: (s in self.funcs or s in self.builtin and s not in getattr(self, "missing", ())) or None,
+            "get": lambda x, name: self.get("->", x, name), "putprop": self.putprop,
             "getVersion": lambda: "@(#)$CDS: virtuoso version IC23.1-64b",
         }
+
+    @staticmethod
+    def pname(s):
+        if type(s) is not Sym:
+            raise SkillError("a symbol is needed, got %r" % (s,))
+        return str(s)
+
+    @staticmethod
+    def putprop(x, value, name):
+        if not isinstance(x, Obj):
+            raise SkillError("cannot set %s" % name)
+        setattr(x, name, value)
+        return value
 
     @staticmethod
     def text(x):
@@ -279,7 +301,9 @@ class Skill(object):
                 return [self.get(op, y, name) for y in x]
             raise SkillError("-> on a list")
         if isinstance(x, Obj):
-            if name not in ATTRIBUTES:
+            if name == "?":
+                return [Sym(n) for n in sorted(vars(x))]
+            if name not in ATTRIBUTES and name not in getattr(x, "more", ()):
                 raise SkillError("no database object has %s" % name)
             return getattr(x, name, None)
         raise SkillError("no attributes on %r" % (x,))
@@ -393,6 +417,11 @@ class Skill(object):
     def do_when(self, n):
         return self.body(n[1:]) if self.eval(n[0]) is not None else None
 
+    def do_while(self, n):
+        while self.eval(n[0]) is not None:
+            self.body(n[1:])
+        return True
+
     def do_unless(self, n):
         return self.body(n[1:]) if self.eval(n[0]) is None else None
 
@@ -448,10 +477,16 @@ class Virtuoso(Skill):
         Skill.__init__(self)
         self.windows, self.current, self.sets, self.missing, self.colours = [], None, [], set(), range(10)
         self.raised = []
+        layers = [(m, p) for m in ("M1", "V1", "M2") for p in ("drawing", "pin")] + [("y1", "drawing")]
+        self.tech = Obj(layers=layers, visible=set(layers) - {("V1", "pin")})
         api = {
             "hiGetWindowList": lambda: list(self.windows) or None, "hiGetCurrentWindow": lambda: self.current,
             "geGetEditCellView": lambda w: getattr(w, "edited", None) or w.cellView, "hiGetViewBBox": lambda w: w.view,
             "geEditToWindowPoint": lambda w, p: [self.point(p)[0] + w.at[0], p[1] + w.at[1]],
+            "techGetTechFile": lambda cv: self.tech, "leGetValidLayerList": lambda tech: [list(l) for l in tech.layers],
+            "leIsLayerVisible": lambda l, tech: tuple(l) in tech.visible or None,
+            "leSetLayerVisible": lambda l, on, tech: self.layer(tuple(l), on, tech),
+            "hiWindowSaveImage": self.picture,
             "hiRedraw": lambda w: True, "hiRaiseWindow": lambda w: self.raised.append(w) or True,
             "hiZoomIn": lambda w, box: setattr(w, "view", box) or True,
             "dbFindAnyInstByName": lambda cv, name: next((i for i in cv.instances or [] if i.name == name), None),
@@ -469,6 +504,17 @@ class Virtuoso(Skill):
         with open(path) as fh:
             self.load(fh.read())
 
+    @staticmethod
+    def layer(l, on, tech):
+        (tech.visible.discard if on is None else tech.visible.add)(l)
+        return True
+
+    @staticmethod
+    def picture(target, path, format):
+        with open(path, "w") as f:
+            f.write(format)
+        return True
+
     def add(self, s, kind, *what):
         if s not in self.sets or what[0] is None:
             raise SkillError("a highlight set and a %s are needed, got %r, %r" % (kind, s, what[0]))
@@ -476,10 +522,10 @@ class Virtuoso(Skill):
         return True
 
     def guard(self, name, f):
-        def call(*a):
+        def call(*a, **k):
             if name in self.missing:
                 raise SkillError("undefined function %s" % name)
-            return f(*a)
+            return f(*a, **k)
         return call
 
     @staticmethod
@@ -522,7 +568,8 @@ class Virtuoso(Skill):
                  instances=[Obj(name=n, bBox=[[x, y], [x + 1, y + 1]], libName="lib", cellName=m)
                             for n, x, y, m in instances] or None)
         cv.nets = [Obj(name=n, figs=list(figs) or None, term=None) for n, figs in nets] or None
-        w = Obj(cellView=cv, displayCellView=cv, view=[[0, 0], [100, 100]], edited=None, at=(0, 0))
+        w = Obj(cellView=cv, displayCellView=cv, view=[[0, 0], [100, 100]], edited=None, at=(0, 0), dimmingOn=None,
+                dimmingScope="none", dimmingIntensity=50)
         self.windows.append(w)
         return w
 
@@ -538,5 +585,5 @@ def wire(*points):
     return Obj(objType="line", points=[list(p) for p in points], bBox=[[min(xs), min(ys)], [max(xs), max(ys)]])
 
 
-def metal(x0, y0, x1, y1):
-    return Obj(objType="rect", bBox=[[x0, y0], [x1, y1]])
+def metal(x0, y0, x1, y1, layer="M1"):
+    return Obj(objType="rect", bBox=[[x0, y0], [x1, y1]], layerName=layer)

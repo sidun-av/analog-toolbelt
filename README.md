@@ -131,6 +131,8 @@ at the schematic and the layout. [`atb_show.il`](skills/virtuoso-pointer/atb_sho
 ```
 atbShow("M5" ?note "leaves saturation at ss, -40 C")
 atbShow("net:VOUT1" ?note "210 Ohm, one via" ?view "layout")
+atbShowRuler("net:INP" "net:INN" ?note "min 0.28")
+atbShowDim()
 atbShowClear()
 ```
 
@@ -138,13 +140,18 @@ It frames the device, the net or the area, writes the note above it and zooms th
 cellview is not changed, and read-only is fine. For a layout whose shapes do not know their net,
 `atb where cell.gds INP --note "..."` finds them in the GDS and prints the call.
 
+A ruler lies across the narrowest gap between two nets or devices of a layout, or from point to point. `atbShowDim()`
+dims the drawing so that the marks stand out, `atbShowLayers` leaves only some layers of a layout, and `atbShowPicture`
+saves the window for an agent that cannot see the screen. `atbShowClear()` puts the window back as it was.
+
 To set it up, copy the folder [`skills/virtuoso-pointer`](skills/virtuoso-pointer/SKILL.md) to `~/.claude/skills`
 (it is `virtuoso-pointer.zip` in Releases). The agent finds in it what to load and what to call. Without an agent, type
 `load("/path/to/atb_show.il")` in the CIW.
 
-It has been run in Virtuoso IC25.1, in a schematic, in a layout and with a cell edited in place; other versions are
-untried. `atbShowTest()` on an open window of a scratch cell takes a second: it tries the Virtuoso functions one by one and then the tool itself, says what works
-in your version and, where something does not, Virtuoso's own message. The report has no names from your design.
+The marks have been run in Virtuoso IC25.1, in a schematic, in a layout and with a cell edited in place; other versions
+are untried. **Rulers, dimming, layers and pictures have not been run in Virtuoso yet.** `atbShowTest()` on an open
+window of a scratch cell takes a second: it tries the Virtuoso functions one by one and then the tool itself, says what
+works in your version and, where something does not, Virtuoso's own message. The report has no names from your design.
 [docs/pointer-acceptance.md](docs/pointer-acceptance.md) is the longer check, five minutes by eye. Either is welcome
 as an issue.
 

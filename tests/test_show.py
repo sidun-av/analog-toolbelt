@@ -104,6 +104,182 @@ class Show(unittest.TestCase):
         self.assertIn("2 devices", self.v.run('atbShow("M5")'))
         self.assertEqual(len(self.items("rect")), 2)
 
+    def test_several_things_as_one_mark(self):
+        w = self.schematic()
+        self.v.run('atbShow(list("M5" "I0" "net:OUT") ?note "a pair")')
+        self.assertEqual((len(self.v.sets), len(self.items("rect")), len(self.items("line"))), (1, 2, 2))
+        (x0, y0), (x1, y1) = w.view
+        self.assertTrue(x0 < 0 and y0 < 0 and x1 > 7 and y1 > 7)
+        self.assertIn("M5, I0, net:OUT, colour 1", self.v.run('atbShowList()')[0])
+        self.fails('atbShow(list("M5" "nope"))', "no instance nope")
+
+    def layout(self, a, b):
+        self.v.current = self.v.open("ota", "layout", [("|M5", 0, 0, "nch"), ("|M6", 3, 0, "nch")], [("A", a), ("B", b)])
+        return self.v.current
+
+    def ruler(self, call, said):
+        """The ends of the ruler that a call draws, and the text beside it."""
+        self.assertIn(said, self.v.run(call))
+        return self.items("line")[0][1], " ".join(t[2] for t in reversed(self.items("text")))
+
+    def test_a_ruler_from_point_to_point(self):
+        w = self.layout([], [])
+        ends, text = self.ruler('atbShowRuler(1:2 4:6 ?note "too far")', "5.000 um, dx 3.000, dy 4.000")
+        self.assertEqual((ends, text), ([[1, 2], [4, 6]], "5.000 um too far"))
+        self.assertTrue(4 <= len(self.items("line")) <= 23)
+        self.assertIsNone(w.cellView.modifiedButNotSaved)
+        self.assertIn("ruler", self.v.run('atbShowList()')[0])
+        self.fails('atbShowRuler(1:1 1:1)', "nothing to measure")
+        self.fails('atbShowRuler(1:1 nil)', "point at")
+        self.assertEqual(self.v.run('atbShowClear()'), "1 marks removed")
+        self.schematic()
+        self.fails('atbShowRuler(1:1 2:2 ?view "schematic")', "needs a layout")
+
+    def test_a_ruler_across_the_narrowest_gap(self):
+        self.layout([metal(0, 0, 10, 1), metal(0, 0, 1, 1.9, "M2")], [metal(0, 5, 10, 6), metal(4, 1.5, 6, 3), metal(0, 2, 1, 3, "V1")])
+        ends, text = self.ruler('atbShowRuler("net:A" "net:B")', "0.500 um on M1")
+        self.assertEqual((ends, text), ([[5, 1], [5, 1.5]], "0.500 um"))
+        ends, _ = self.ruler('atbShowRuler("M5" "M6")', "2.000 um")
+        self.assertEqual(ends, [[1, 0.5], [3, 0.5]])
+        ends, _ = self.ruler('atbShowRuler("M6" "M5")', "2.000 um")
+        self.assertEqual(ends, [[3, 0.5], [1, 0.5]])
+        self.assertEqual(self.ruler('atbShowRuler(20:0.5 "net:A")', "10.000 um")[0], [[20, 0.5], [10, 0.5]])
+        self.fails('atbShowRuler("M5" "M5")', "touch or overlap")
+
+    def test_a_ruler_to_several_things(self):
+        self.layout([metal(0, 5, 1, 6)], [metal(0, 9, 1, 10), metal(0, 6.5, 1, 7, "M2")])
+        ends, _ = self.ruler('atbShowRuler("net:A" list("net:B" "M5"))', "3.000 um on M1")
+        self.assertEqual(ends, [[0.5, 6], [0.5, 9]], "M2 is not measured against M1 in a group either")
+
+    def test_a_ruler_between_nets_on_different_layers(self):
+        self.layout([metal(0, 0, 1, 1)], [metal(0, 5, 1, 6, "M2")])
+        self.fails('atbShowRuler("net:A" "net:B")', "no layer in common")
+
+    def test_a_ruler_does_not_trust_the_outline_of_a_bent_shape(self):
+        def path(kind, x0, y0, x1, y1, width):
+            return Obj(objType=kind, bBox=[[x0, y0], [x1, y1]], layerName="M1", width=width)
+        self.layout([metal(0, 0, 10, 1)], [path("pathSeg", 0, 3, 10, 3.2, 0.2)])
+        self.assertEqual(self.ruler('atbShowRuler("net:A" "net:B")', "2.000 um on M1")[1], "2.000 um")
+        self.layout([metal(0, 0, 10, 1)], [path("path", 0, 3, 10, 9, 0.2)])
+        self.v.windows.pop(0)
+        self.assertEqual(self.ruler('atbShowRuler("net:A" "net:B")', "at least")[1], ">= 2.000 um")
+        self.layout([metal(4, 4, 5, 5)], [path("polygon", 0, 3, 10, 9, None)])
+        self.v.windows.pop(0)
+        self.fails('atbShowRuler("net:A" "net:B")', "give two points")
+
+    def test_notes_keep_clear_of_each_other(self):
+        self.layout([metal(0, 0, 4, 1)], [metal(6, 0, 9, 1)])
+        self.v.run('atbShow("net:B" ?note "OUT1" ?zoom nil)')
+        self.v.run('atbShowRuler("net:A" "net:B" ?note "A to B" ?zoom nil)')
+        self.v.run('atbShow("M6" ?note "a third one" ?zoom nil)')
+        for call in ('atbShowRedraw()', 'atbShowFit()', 'atbShowRedraw()'):
+            self.v.run(call)
+            rooms = []
+            for s in self.v.sets:
+                texts = [i for i in s.items if i[0] == "text"]
+                self.assertEqual(len(texts), 1)
+                (x, y), text, h = texts[0][1:]
+                rooms.append((x, y, x + 0.8 * h * len(text), y + h))
+            for i, a in enumerate(rooms):
+                for b in rooms[:i]:
+                    self.assertFalse(a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3], (call, a, b))
+        self.v.run('atbShowClear()')
+        self.v.run('atbShow("M5" ?note "a" ?zoom nil)')
+        first = self.items("text")
+        self.v.run('atbShow("M5" ?note "a" ?zoom nil)')
+        self.assertEqual(self.items("text"), first, "a note does not run away from the one that it replaces")
+
+    def test_a_ruler_follows_the_layout(self):
+        w = self.layout([metal(0, 0, 1, 1)], [metal(3, 0, 4, 1)])
+        self.v.run('atbShowRuler("net:A" "net:B" ?note "gap")')
+        w.cellView.nets[1].figs[0].bBox = [[6, 0], [7, 1]]
+        self.v.run('atbShowRedraw()')
+        self.assertEqual([t[2] for t in self.items("text")], ["5.000 um gap"])
+
+    def look(self, w):
+        return w.dimmingOn, w.dimmingScope, w.dimmingIntensity
+
+    def test_dimming_ends_where_it_began(self):
+        w = self.schematic()
+        w.dimmingScope, w.dimmingIntensity = "outside", 30
+        self.v.run('atbShow("M5")')
+        self.assertIn("intensity 30", self.v.run('atbShowDim()'))
+        self.assertIn("intensity 80", self.v.run('atbShowDim(?percent 80)'))
+        self.assertEqual(self.look(w), (True, "all", 80))
+        self.v.run('atbShowNormal()')
+        self.assertEqual(self.look(w), (None, "outside", 30))
+        self.assertEqual(len(self.v.sets), 1, "the marks stay")
+        self.v.run('atbShowDim()')
+        self.v.run('atbShowClear()')
+        self.assertEqual((self.look(w), self.v.sets), ((None, "outside", 30), []))
+        self.assertIn("nothing was", self.v.run('atbShowNormal()'))
+        for bad in ('101', '-1', '0.5', '"all"'):
+            self.fails('atbShowDim(?percent %s)' % bad, "0 to 100")
+        self.assertEqual(self.look(w), (None, "outside", 30))
+
+    def test_dimming_that_the_window_does_not_know(self):
+        w = self.schematic()
+        self.assertNotIn("look whether", self.v.run('atbShowDim()'))
+        self.v.run('atbShowClear()')
+        for name in ("dimmingOn", "dimmingScope", "dimmingIntensity"):
+            delattr(w, name)
+        said = self.v.run('atbShowTest()')
+        self.assertRegex(said, r"\ndimming +nothing here to try it on")
+        self.assertRegex(said, r"dimming properties +none listed")
+        self.assertIn("look whether anything changed", self.v.run('atbShowDim()'))
+
+    def test_dimming_of_a_window_that_was_closed(self):
+        w = self.schematic()
+        self.v.run('atbShowDim()')
+        self.v.windows.remove(w)
+        self.assertIn("as before", self.v.run('atbShowNormal()'))
+
+    def test_gray_needs_a_version_that_has_it(self):
+        w = self.schematic()
+        self.fails('atbShowDim(?gray t)', "no property for gray")
+        self.assertEqual(self.look(w), (None, "none", 50))
+        w.more, w.dimmingGrayscale = ("dimmingGrayscale",), None
+        self.assertIn("to gray", self.v.run('atbShowDim(?gray t)'))
+        self.assertTrue(w.dimmingGrayscale and w.dimmingOn)
+        self.v.run('atbShowNormal()')
+        self.assertEqual((w.dimmingGrayscale, w.dimmingOn), (None, None))
+
+    def test_only_some_layers(self):
+        self.layout([metal(0, 0, 1, 1)], [])
+        before = set(self.v.tech.visible)
+        self.v.run('atbShowLayers(list("M2"))')
+        self.assertEqual(self.v.tech.visible, {("M2", "drawing"), ("M2", "pin"), ("y1", "drawing")})
+        self.v.run('atbShowLayers(list("M1" "V1"))')
+        self.assertNotIn(("M2", "drawing"), self.v.tech.visible)
+        self.v.run('atbShowNormal()')
+        self.assertEqual(self.v.tech.visible, before, "a layer that was hidden before stays hidden")
+        self.fails('atbShowLayers(list("M9"))', "no layer M9")
+        self.fails('atbShowLayers("M1")', "name the layers")
+        self.assertEqual(self.v.tech.visible, before)
+
+    def test_a_picture_never_replaces_a_file(self):
+        self.schematic()
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        path = os.path.join(folder, "a.png")
+        self.assertIn("saved", self.v.run('atbShowPicture("%s")' % path))
+        self.fails('atbShowPicture("%s")' % path, "exists already")
+        for bad in ('"a.png"', '"/a.jpg"', '"/a"', 'nil'):
+            self.fails('atbShowPicture(%s)' % bad, "whole path")
+        self.v.builtin["hiWindowSaveImage"] = lambda **k: None
+        self.fails('atbShowPicture("%s")' % os.path.join(folder, "b.png"), "did not write")
+
+    def test_self_test_leaves_the_look_of_the_window(self):
+        w = self.layout([metal(0, 0, 1, 1)], [])
+        before = set(self.v.tech.visible)
+        said = self.v.run('atbShowTest()')
+        self.assertNotIn("DOES NOT", said)
+        for name in ("atbShowRuler", "dimming", "layers", "atbShow, two at once"):
+            self.assertRegex(said, name + " +works")
+        self.assertRegex(said, "gray dimming +nothing here")
+        self.assertRegex(said, "dimming properties +dimmingIntensity dimmingOn dimmingScope")
+        self.assertEqual((self.look(w), self.v.tech.visible), ((None, "none", 50), before))
+
     def test_unknown_things_mark_nothing(self):
         self.schematic()
         self.fails('atbShow("M6")', "no instance M6")

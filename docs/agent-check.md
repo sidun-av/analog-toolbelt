@@ -2,15 +2,16 @@
 
 You are asked to check one SKILL file, `skills/virtuoso-pointer/atb_show.il`, in a real Cadence Virtuoso, fix what
 fails, and report. It lets an agent mark a device, a net or an area in the designer's open schematic or layout window.
-It works in Virtuoso IC25.1, where this check found one fault that the stand-in tests had let through. Any other version
-is new ground, and so is everything under "Not checked yet" in `docs/pointer-acceptance.md`. An honest "this line does
-not work, and here is the message" is the result we need.
+The marks work in Virtuoso IC25.1, where this check found one fault that the stand-in tests had let through. Dimming,
+rulers, layers and pictures (part D) have not run in any Virtuoso. Any other version is new ground, and so is
+everything under "Not checked yet" in `docs/pointer-acceptance.md`. An honest "this line does not work, and here is the
+message" is the result we need.
 
 ## 1. Before you start
 
 - A Virtuoso that the user is licensed to run, with Cadence's own licence check in place. If the installation has been
   patched to get around that check, stop and tell the user.
-- Any version. IC25.1 is done; IC23.1 and IC6.1.8 would be the most useful next.
+- Any version. In IC25.1 only part D is left; IC23.1 and IC6.1.8 would be the most useful next.
 - A session with a display, and an open CIW. `virtuoso -nograph` has no windows, so it proves nothing here.
 - The user's permission to load a SKILL file there and to pass on the text of the report.
 
@@ -26,7 +27,7 @@ python3 -m unittest discover -s tests      # Python 3.6 or later, nothing to ins
 |---|---|
 | `skills/virtuoso-pointer/atb_show.il` | the file under test; complete in itself |
 | `skills/virtuoso-pointer/SKILL.md` | how an agent uses it day to day |
-| `docs/pointer-acceptance.md` | the full check, 11 steps |
+| `docs/pointer-acceptance.md` | the full check, 12 steps |
 | `tests/skill_sim.py`, `tests/test_show.py` | the stand-in interpreter and its tests |
 
 No network where Virtuoso runs? Clone elsewhere and copy `atb_show.il` alone.
@@ -96,6 +97,7 @@ colour 9                   works
 hiZoomIn                   works
 instances                  2, with a bar 0, arrays 0
 nets                       2, drawn as: line
+dimming properties         dimmingIntensity dimmingOn dimmingScope
 design untouched           yes
 ```
 
@@ -116,10 +118,30 @@ report cannot see that, so someone has to look. Then `atbShowClear()`: all of it
 | open another cell in the window and return | the marks are gone, and `atbShowRedraw()` brings them back |
 | `atbShowClear()` | all marks are gone |
 
-**D. If you can.** Layout, edit in place, arrays such as `M1<0:3>` and buses such as `D<3:0>`: steps 7 to 9 of
+**D. Dimming, rulers, layers, pictures.** All of this is new, written from other people's published code, and has never
+run in Virtuoso. The question that matters most: **while the window is dimmed, do our marks stay bright?**
+
+| Call | What should happen |
+|---|---|
+| `atbShow("M0" ?note "bright")`, then `atbShowDim()` | in the schematic: the drawing is dimmed, frame and note are not |
+| `atbShowDim(?percent 80)` | dimmed more |
+| `atbShowDim(?gray t)` | dimmed to gray, or refused because this version has no such property |
+| `atbShowNormal()` | the window looks as before, the mark is still there |
+| `atbShow(list("M0" "net:OUT") ?note "both")` | one colour and one note for the two |
+| in a layout: `atbShow` and `atbShowDim()` again | the same as in the schematic |
+| in a layout: `atbShowRuler(0:0 3:4)` | a line with ticks, `5.000 um` beside it |
+| in a layout: `atbShowRuler("net:A" "net:B")`, two nets with metal on one layer | the ruler is where the gap is narrowest, and Virtuoso's own ruler gives the same number |
+| in a layout: `atbShowLayers(list("..."))` with one metal | only that metal is left, and our marks |
+| `atbShowNormal()` | every layer is back, and one that was hidden before is still hidden |
+| `atbShowPicture("/path/new.png")` | the file shows the window with the marks; delete it afterwards |
+
+If a window lists no dimming property, or does not dim, copy the line `dimming properties` and this:
+`hiGetCurrentWindow()~>?`. For gray, look in Options > Display > Help for the name of the setting.
+
+**E. If you can.** Layout, edit in place, arrays such as `M1<0:3>` and buses such as `D<3:0>`: steps 7 to 9 of
 `docs/pointer-acceptance.md`.
 
-**E. Last.** `geGetEditCellView()~>modifiedButNotSaved` is what it was before you began, apart from your own move of
+**F. Last.** `geGetEditCellView()~>modifiedButNotSaved` is what it was before you began, apart from your own move of
 `M0`.
 
 ## 6. When something fails
@@ -128,7 +150,7 @@ report cannot see that, so someone has to look. Then `atbShowClear()`: all of it
 2. Look the function up in the documentation of that installation (`cdnshelp`, or the bridge's
    `skills/virtuoso/references/local-docs.md`). Do not guess a signature from memory.
 3. Try the one function by itself in the CIW, until you know what it takes and what it returns.
-4. Fix the cause in `atb_show.il`, load the file again and repeat A to C from the start.
+4. Fix the cause in `atb_show.il`, load the file again and repeat A to D from the start.
 5. If the stand-in had let the fault through, make `tests/skill_sim.py` as strict as Virtuoso, add a test to
    `tests/test_show.py` that fails without the fix, and run all the tests.
 
@@ -142,6 +164,8 @@ Where to look first in another version:
 | layers `y1` to `y9`, purpose `drawing` | they come from the technology or the default display file |
 | `errset.errset` | the shape of the error list decides what our messages say |
 | `win~>displayCellView` | the cell that the window shows; while a cell is edited in place, `win~>cellView` is the edited one |
+| `dimmingOn`, `dimmingScope`, `dimmingIntensity` | properties of a window, known from code for layouts; a schematic may differ |
+| `leGetValidLayerList`, `leIsLayerVisible`, `leSetLayerVisible` | each is given the technology as its last argument |
 | `hiRaiseWindow`, `hiZoomIn`, `geEditToWindowPoint` | they depend on the window and on edit in place |
 
 ## 7. Finish
@@ -157,8 +181,11 @@ A. sklint:                   not run / its messages
 B. atbShowTest report:       (the whole text)
 B. colours, frame, diagonal: seen / missing: ... / not seen
 C. by eye:                   row by row: as described / what happened instead
-D. layout, in place, arrays: done: ... / not done
-E. design untouched:         yes / no
+D. schematic dims:           yes / no; marks stay bright: yes / no; gray: yes / refused
+D. layout dims:              yes / no; marks stay bright: yes / no; gray: yes / refused
+D. rulers, layers, picture:  row by row: as described / what happened instead
+E. layout, in place, arrays: done: ... / not done
+F. design untouched:         yes / no
 Changes to atb_show.il:      none / what and why
 Not checked:                 ...
 ```

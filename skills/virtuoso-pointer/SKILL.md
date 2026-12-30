@@ -30,12 +30,20 @@ EOF
 | `atbShow("M5" ?note "...")` | an instance |
 | `atbShow("net:VOUT1" ?note "...")` | a net |
 | `atbShow(list(1.2:3.4 5.6:7.8) ?note "...")` | an area, in the coordinates of the cell |
+| `atbShow(list("M1" "M2" "net:TAIL") ?note "...")` | several things as one mark with one note |
+| `atbShowRuler("net:A" "net:B" ?note "...")` | in a layout: a ruler across the narrowest gap; an end can be a device, a net, an area or a point |
+| `atbShowRuler(1.2:3.4 5.6:3.4)` | a ruler from point to point |
 | `?view "layout"`, `?cell "ota"`, `?cell "lib/ota"` | which window, when several are open |
 | `?color 3` | 1 to 9; without it every mark gets the next free one; 6 and 8 can look alike |
 | `?zoom nil` | leave the view where it is; a hidden window then stays hidden |
 | `atbShowFit()` | zoom to all marks |
 | `atbShowRedraw()` | draw them again after moving through the hierarchy or editing |
-| `atbShowList()`, `atbShowClear()` | what is marked; remove everything |
+| `atbShowDim()`, `?percent 80` | dim the drawing so that the marks stand out, in a schematic or a layout |
+| `atbShowDim(?gray t)` | dim it to gray, where this Virtuoso can |
+| `atbShowLayers(list("M1" "M2"))` | show only these layers of a layout |
+| `atbShowNormal()` | end the dimming and bring the layers back; the marks stay |
+| `atbShowPicture("/path/new.png")` | save what the window shows |
+| `atbShowList()`, `atbShowClear()` | what is marked; remove everything, and `atbShowNormal()` |
 
 A call that fails marks nothing, and its message says what to do.
 
@@ -51,6 +59,22 @@ A call that fails marks nothing, and its message says what to do.
 5. Several marks: give the later ones `?zoom nil`, then call `atbShowFit()`.
 6. In the chat, name what you marked and in which window, so that the designer knows where to look.
 7. Mark only what you have measured or read. If it is a guess, the note says `guess:`.
+8. In a crowded drawing dim it, and say in the chat that `atbShowNormal()` ends it. It is the designer's window: do
+   not leave it dimmed, or with layers hidden, when the subject is closed.
+9. A dimmed window that looks no different, or that dims the marks too: say so and call `atbShowNormal()`.
+
+## Rulers
+
+- The number is written for you; the note only says what it means: `?note "min 0.28"`.
+- Two nets are compared layer by layer, by the wiring drawn in this cell. Metal inside a device or a cell below is not
+  seen, so the true gap can be smaller. The ruler is for showing a place; DRC decides whether it is legal.
+- `at least` and `>=` mean that a bent wire or a polygon was measured by its outline. Give two points for the exact
+  number.
+
+## To see what the designer sees
+
+`atbShowPicture` writes a PNG on the machine where Virtuoso runs. It shows the design, so ask before the first one, and
+do not send it anywhere else. Look at it when you are unsure whether the marks can be read; delete it afterwards.
 
 ## Names
 
@@ -82,4 +106,4 @@ atb where $d/CELL.gds NET --cell CELL --note "..." | virtuoso-bridge eval --stdi
 
 ## Not for
 
-Changing the design, or passing judgement on it. The marks are an overlay; the cellview is not touched.
+Changing the design, or passing judgement on it. The marks and the rulers are an overlay; the cellview is not touched.
