@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "analog-toolbelt"
-version = "0.1.0"
+version = "0.2.0"
 description = "Small offline tools for analog IC designers: 3D layout with parasitics, matching, corners, netlist diff"
 readme = "README.md"
 requires-python = ">=3.6"
