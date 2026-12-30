@@ -1,13 +1,16 @@
-"""A small interpreter for the part of Cadence SKILL that skill/atb_show.il uses, with stub windows.
+"""A small interpreter for the part of Cadence SKILL that skills/virtuoso-pointer/atb_show.il uses, with stub windows.
 
 There is no Virtuoso on the machine that runs the tests. This runs the real file and records what it draws. It is
-strict on purpose: anything outside the subset is an error, not a guess. It cannot prove that Virtuoso's own
-functions behave as the stubs do; atbShowTest() is there for that.
+strict on purpose: anything outside the subset, an attribute that no database object has, a wrong number of
+arguments and a variable that was not declared are errors, not guesses. The argument counts are those of Cadence's
+reference. It cannot prove that Virtuoso's own functions behave as the stubs do; atbShowTest() is there for that.
 """
 import re
 
 TOKEN = re.compile(r'''\s+|;[^\n]*|(?P<str>"(?:[^"\\]|\\.)*")|(?P<num>\d+\.\d+|\d+)|(?P<key>[?@][A-Za-z]\w*)
-    |(?P<id>[A-Za-z_]\w*)|(?P<op>->|~>|==|!=|<=|>=|&&|\|\||[-+*/<>=!:'()])''', re.X)
+    |(?P<id>[A-Za-z_]\w*)|(?P<op>->|~>|\.(?=[A-Za-z])|==|!=|<=|>=|&&|\|\||[-+*/<>=!:'()])''', re.X)
+ATTRIBUTES = set("libName cellName viewName cellView cellViewType bBox instances nets shapes name figs term pins fig "
+                 "objType points enable modifiedButNotSaved".split())
 LEVELS = [["="], [":"], ["||"], ["&&"], ["==", "!="], ["<", "<=", ">", ">="], ["+", "-"], ["*", "/"]]
 
 
@@ -85,6 +88,10 @@ class Parser(object):
         while self.peek()[1] in ("->", "~>") and self.peek()[0] == "op":
             op = self.take()[1]
             node = ("get", op, node, self.take()[1])
+        if self.peek()[1] == "." and node == ("var", "errset"):      # errset.errset, what went wrong last
+            self.take(".")
+            self.take("errset")
+            return ("why",)
         return node
 
     def items(self):
@@ -154,8 +161,10 @@ def fmt(form, args):
 def show(v):
     if v is None:
         return "nil"
+    if v is True:
+        return "t"
     if isinstance(v, str):
-        return '"%s"' % v
+        return v if type(v) is Sym else '"%s"' % v
     if isinstance(v, list):
         return "(" + " ".join(show(x) for x in v) + ")"
     return str(v)
@@ -163,31 +172,35 @@ def show(v):
 
 class Skill(object):
     def __init__(self):
-        self.scopes, self.funcs, self.out = [{"t": True, "nil": None}], {}, []
+        self.scopes, self.funcs, self.out, self.why = [{"t": True, "nil": None}], {}, [], None
         num = (int, float)
         self.builtin = {
             "list": lambda *a: list(a) or None, "cons": lambda a, b: [a] + (b or []),
-            "car": lambda x: x[0] if x else None, "cdr": lambda x: x[1:] or None if x else None,
-            "cadr": lambda x: x[1] if x and len(x) > 1 else None,
-            "caddr": lambda x: x[2] if x and len(x) > 2 else None,
-            "length": lambda x: len(x) if x else 0, "reverse": lambda x: x[::-1] if x else None,
+            "car": lambda x: self.nth(0, x), "cdr": lambda x: self.items(x)[1:] or None,
+            "cadr": lambda x: self.nth(1, x), "caddr": lambda x: self.nth(2, x), "nth": self.nth,
+            "length": lambda x: len(self.items(x)), "reverse": lambda x: self.items(x)[::-1] or None,
             "append": lambda a, b: ((a or []) + (b or [])) or None,
             "member": lambda x, l: next((l[i:] for i in range(len(l or [])) if l[i] == x), None),
             "equal": lambda a, b: a == b or None,
             "listp": lambda x: x is None or isinstance(x, list) or None, "stringp": lambda x: type(x) is str or None,
+            "symbolp": lambda x: x is None or x is True or isinstance(x, str) and type(x) is not str or None,
             "numberp": lambda x: (isinstance(x, num) and not isinstance(x, bool)) or None,
             "min": lambda *a: min(a), "max": lambda *a: max(a), "abs": abs,
-            "xCoord": lambda p: p[0], "yCoord": lambda p: p[1],
+            "xCoord": lambda p: self.point(p)[0], "yCoord": lambda p: self.point(p)[1],
+            "fixp": lambda x: (isinstance(x, int) and not isinstance(x, bool)) or None,
+            "rexMatchp": lambda p, s: bool(re.search(p, self.text(s))) or None,
             "strcat": lambda *a: "".join(self.text(x) for x in a), "strlen": lambda s: len(self.text(s)),
-            "strncmp": lambda a, b, n: (a[:n] > b[:n]) - (a[:n] < b[:n]),
-            "substring": lambda s, i, n=None: (s[i - 1:] if n is None else s[i - 1:i - 1 + n]) or None,
-            "parseString": lambda s, seps: [x for x in re.split("[" + re.escape(seps) + "]", s) if x] or None,
-            "buildString": lambda l, sep=" ": sep.join(l),
+            "strncmp": lambda a, b, n: (self.text(a)[:n] > self.text(b)[:n]) - (a[:n] < b[:n]),
+            "substring": lambda s, i, n=None: (self.text(s)[i - 1:] if n is None else s[i - 1:i - 1 + n]) or None,
+            "parseString": lambda s, seps: [
+                x for x in re.split("[" + re.escape(seps) + "]", self.text(s)) if x] or None,
+            "buildString": lambda l, sep=" ": sep.join(self.text(x) for x in self.items(l)),
             "sprintf": lambda port, f, *a: fmt(f, a), "printf": lambda f, *a: self.out.append(fmt(f, a)) or True,
             "error": self.error, "makeTable": lambda name, default: Table(default),
             "arrayref": lambda t, k: t.get(k), "setarray": lambda t, k, v: t.set(k, v),
             "boundp": lambda s: any(s in d for d in self.scopes) or None,
-            "funcall": lambda f, *a: self.apply(f, a, {}), "mapcar": lambda f, l: [self.apply(f, [x], {}) for x in l or []] or None,
+            "funcall": lambda f, *a: self.apply(f, a, {}),
+            "mapcar": lambda f, l: [self.apply(f, [x], {}) for x in self.items(l)] or None,
             "getVersion": lambda: "@(#)$CDS: virtuoso version IC23.1-64b",
         }
 
@@ -196,6 +209,20 @@ class Skill(object):
         if type(x) is not str:
             raise SkillError("a string is needed, got %r" % (x,))
         return x
+
+    @staticmethod
+    def items(x):
+        if x is not None and not isinstance(x, list):
+            raise SkillError("a list is needed, got %r" % (x,))
+        return x or []
+
+    def nth(self, n, x):
+        return self.items(x)[n] if n < len(self.items(x)) else None
+
+    def point(self, p):
+        if len(self.items(p)) != 2 or not all(isinstance(c, (int, float)) for c in p):
+            raise SkillError("a point is needed, got %r" % (p,))
+        return p
 
     @staticmethod
     def error(f, *a):
@@ -223,6 +250,8 @@ class Skill(object):
                 if node[1] in d:
                     d[node[1]] = value
                     return value
+            if len(self.scopes) > 1:
+                raise SkillError("the variable %s is not declared" % node[1])
             self.scopes[0][node[1]] = value
         elif node[0] == "get":
             target = self.eval(node[2])
@@ -250,6 +279,8 @@ class Skill(object):
                 return [self.get(op, y, name) for y in x]
             raise SkillError("-> on a list")
         if isinstance(x, Obj):
+            if name not in ATTRIBUTES:
+                raise SkillError("no database object has %s" % name)
             return getattr(x, name, None)
         raise SkillError("no attributes on %r" % (x,))
 
@@ -268,7 +299,10 @@ class Skill(object):
 
     def apply(self, f, args, keys):
         if callable(f):
-            return f(*args, **keys)
+            try:
+                return f(*args, **keys)
+            except TypeError as e:
+                raise SkillError("wrong arguments: %s" % e)
         params, nodes = f
         names, args, named = {}, list(args), False
         for p in params:
@@ -292,6 +326,8 @@ class Skill(object):
             return node[1]
         if kind == "var":
             return self.lookup(node[1])
+        if kind == "why":
+            return self.why
         if kind == "not":
             return None if self.eval(node[1]) is not None else True
         if kind == "get":
@@ -380,9 +416,13 @@ class Skill(object):
         return next((items[i:] for i in range(len(items)) if self.scoped({n[0][1]: items[i]}, n[2:]) is not None), None)
 
     def do_errset(self, n):
+        depth = len(self.scopes)
+        self.why = None
         try:
             return [self.eval(n[0])]
-        except SkillError:
+        except SkillError as e:
+            assert len(self.scopes) == depth
+            self.why = ["error", 0, True, None, ["*Error* " + str(e)]]
             return None
 
 
@@ -402,28 +442,38 @@ class Table(object):
 
 
 class Virtuoso(Skill):
-    """Stub windows. sets: live highlight sets; zoom: the last zoom box; missing: functions that fail."""
+    """Stub windows. sets: live highlight sets; missing: functions that fail; raised: windows brought to the front."""
 
     def __init__(self, path):
         Skill.__init__(self)
         self.windows, self.current, self.sets, self.missing, self.colours = [], None, [], set(), range(10)
+        self.raised = []
         api = {
             "hiGetWindowList": lambda: list(self.windows) or None, "hiGetCurrentWindow": lambda: self.current,
-            "geGetEditCellView": lambda w: w.cellView, "hiGetViewBBox": lambda w: w.view, "hiRedraw": lambda w: True,
-            "hiZoomIn": lambda w, box: setattr(w, "view", box),
+            "geGetEditCellView": lambda w: getattr(w, "edited", None) or w.cellView, "hiGetViewBBox": lambda w: w.view,
+            "geEditToWindowPoint": lambda w, p: [self.point(p)[0] + w.at[0], p[1] + w.at[1]],
+            "hiRedraw": lambda w: True, "hiRaiseWindow": lambda w: self.raised.append(w) or True,
+            "hiZoomIn": lambda w, box: setattr(w, "view", box) or True,
             "dbFindAnyInstByName": lambda cv, name: next((i for i in cv.instances or [] if i.name == name), None),
             "dbFindNetByName": lambda cv, name: next((n for n in cv.nets or [] if n.name == name), None),
+            "dbFindMemInstByName": self.member, "dbGetSigNameMemNets": self.bus,
             "geCreateHilightSet": self.create, "geDeleteHilightSet": self.delete,
-            "geAddHilightRectangle": lambda s, box: s.items.append(("rect", box)) or True,
-            "geAddHilightLine": lambda s, pts: s.items.append(("line", pts)) or True,
-            "geAddHilightFig": lambda s, f: s.items.append(("fig", f)) or True,
-            "geAddHilightLabel": lambda s, at, text, just, orient, font, h, draft=None:
-                s.items.append(("text", at, self.text(text), h)) or True,
+            "geAddHilightRectangle": lambda s, box: self.add(s, "rect", [self.point(p) for p in self.items(box)]),
+            "geAddHilightLine": lambda s, pts: self.add(s, "line", [self.point(p) for p in self.items(pts)]),
+            "geAddHilightFig": lambda s, f, whole=None: self.add(s, "fig", f),
+            "geAddHilightLabel": lambda s, at, text, just, orient, font, h, draft, bar=None:
+                self.add(s, "text", self.point(at), self.text(text), h),
         }
         for name, f in api.items():
             self.builtin[name] = self.guard(name, f)
         with open(path) as fh:
             self.load(fh.read())
+
+    def add(self, s, kind, *what):
+        if s not in self.sets or what[0] is None:
+            raise SkillError("a highlight set and a %s are needed, got %r, %r" % (kind, s, what[0]))
+        s.items.append((kind,) + what)
+        return True
 
     def guard(self, name, f):
         def call(*a):
@@ -432,7 +482,28 @@ class Virtuoso(Skill):
             return f(*a)
         return call
 
-    def create(self, cv, lpp):
+    @staticmethod
+    def bits(name):
+        """D<3:0> is ("D", [3, 2, 1, 0]), D<2> is ("D", [2]), D is ("D", None)."""
+        m = re.match(r"(.*)<(\d+)(?::(\d+))?>$", name)
+        if not m:
+            return name, None
+        a, b = int(m.group(2)), int(m.group(3) or m.group(2))
+        return m.group(1), list(range(a, b + (1 if b >= a else -1), 1 if b >= a else -1))
+
+    def member(self, cv, name):
+        base, bits = self.bits(name)
+        for i in cv.instances or []:
+            b, have = self.bits(i.name)
+            if i.name == name or bits and len(bits) == 1 and b == base and bits[0] in (have or []):
+                return [i, have.index(bits[0]) if bits else 0]
+
+    def bus(self, cv, name):
+        base, bits = self.bits(name)
+        return [[n.name, 0] for n in cv.nets or [] if bits and n.name != name and self.bits(n.name)[0] == base
+                and bits[0] in (self.bits(n.name)[1] or [])] or None
+
+    def create(self, cv, lpp, private=None):
         if int(lpp[0][1:]) not in self.colours:
             return None
         s = Obj(cellView=cv, layer=lpp[0], items=[], enable=None)
@@ -447,11 +518,11 @@ class Virtuoso(Skill):
 
     def open(self, cell, view, instances=(), nets=(), box=((0, 0), (10, 10))):
         cv = Obj(libName="lib", cellName=cell, viewName=view, bBox=[list(p) for p in box], modifiedButNotSaved=None,
-                 cellViewType="maskLayout" if view == "layout" else "schematic", shapes=None,
+                 cellViewType={"layout": "maskLayout", "symbol": "schematicSymbol"}.get(view, "schematic"), shapes=None,
                  instances=[Obj(name=n, bBox=[[x, y], [x + 1, y + 1]], libName="lib", cellName=m)
                             for n, x, y, m in instances] or None)
         cv.nets = [Obj(name=n, figs=list(figs) or None, term=None) for n, figs in nets] or None
-        w = Obj(cellView=cv, view=[[0, 0], [100, 100]])
+        w = Obj(cellView=cv, view=[[0, 0], [100, 100]], edited=None, at=(0, 0))
         self.windows.append(w)
         return w
 

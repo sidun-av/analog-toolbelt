@@ -19,9 +19,16 @@ jobs:
         if: matrix.python == '3.13'
       - run: python -m unittest discover -s tests -v
       - run: python build.py && cd /tmp && python "$GITHUB_WORKSPACE/dist/atb.pyz" view "$GITHUB_WORKSPACE/examples/pair_bad.gds" --dspf "$GITHUB_WORKSPACE/examples/pair_bad.dspf" -o /tmp/x.html
+  page-script:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -c "s = open('atb/viewer.html').read(); open('/tmp/v.js', 'w').write(s.split('<script>')[-1].split('</script>')[0])"
+          node --check /tmp/v.js
   pages:
     if: github.ref == 'refs/heads/main'
-    needs: test
+    needs: [test, page-script]
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -42,13 +49,13 @@ jobs:
         uses: actions/deploy-pages@v4
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: test
+    needs: [test, page-script]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - run: python3 build.py && cp skill/atb.il dist/
-      - run: gh release create "$GITHUB_REF_NAME" dist/atb.pyz dist/atb.il --generate-notes
+      - run: python3 build.py && cp skill/atb.il dist/ && cd skills && python3 -m zipfile -c ../dist/virtuoso-pointer.zip virtuoso-pointer
+      - run: gh release create "$GITHUB_REF_NAME" dist/atb.pyz dist/atb.il dist/virtuoso-pointer.zip --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

@@ -56,7 +56,7 @@ Measured with software rendering (SwiftShader, Apple M4, 1600x1000, 27 550 shape
 
 ## Pointer
 
-`skill/atb_show.il`, functions with plain arguments so that they can be sent as one line through the bridge:
+`skills/virtuoso-pointer/atb_show.il`, functions with plain arguments so that they can be sent as one line through the bridge:
 
 - `atbShow(target ?note ?color ?zoom ?window)`. `target` is an instance name, `net:NAME`, or a box `list(x0:y0 x1:y1)`.
 - `atbShowClear()`, `atbShowList()`, `atbShowRedraw()`, `atbShowTest()`.

@@ -10,7 +10,20 @@ the place in their window and keep the chat answer short.
 
 ## Calls
 
-Send them with `virtuoso-bridge eval '...'`. Load the file once a session: `virtuoso-bridge load skill/atb_show.il`.
+Load `atb_show.il`, the file beside this one, once a session, **by its absolute path**:
+
+```
+virtuoso-bridge load ~/.claude/skills/virtuoso-pointer/atb_show.il
+```
+
+"undefined function atbShow" means that Virtuoso was restarted: load it again. Send the calls through standard input,
+where no quote in a note can break them:
+
+```
+virtuoso-bridge eval --stdin <<'EOF'
+atbShow("M5" ?note "M5 leaves saturation at ss, -40 C")
+EOF
+```
 
 | | |
 |---|---|
@@ -19,29 +32,50 @@ Send them with `virtuoso-bridge eval '...'`. Load the file once a session: `virt
 | `atbShow(list(1.2:3.4 5.6:7.8) ?note "...")` | an area, in the units of the window |
 | `?view "layout"`, `?cell "ota"` | which window, when several are open |
 | `?color 3` | 1 to 9; without it every mark gets the next free one |
-| `?zoom nil` | leave the view where it is |
+| `?zoom nil` | leave the view where it is; a hidden window then stays hidden |
 | `atbShowFit()` | zoom to all marks |
-| `atbShowRedraw()` | draw them again after moving through the hierarchy |
+| `atbShowRedraw()` | draw them again after moving through the hierarchy or editing |
 | `atbShowList()`, `atbShowClear()` | what is marked; remove everything |
 
 A call that fails marks nothing, and its message says what to do.
 
 ## How to point well
 
-1. `atbShowClear()` before a new subject. Old marks beside new ones mislead.
+1. `atbShowClear()` before a new subject. Old marks beside new ones mislead, and `atbShowRedraw()` and
+   `atbShowFit()` bring back every mark since the last clear, also after the window was closed.
 2. At most five marks for one question. For more, mark the worst and say how many are left out.
 3. A note is one fact with its number and its condition: `Vds - Vdsat = 12 mV, ss, -40 C`. Under 60 characters, under
    20 when several marks are close together. The reasoning belongs in the chat.
-4. Several marks: give the later ones `?zoom nil`, then call `atbShowFit()`.
-5. In the chat, name what you marked and in which window, so that the designer knows where to look.
-6. Mark only what you have measured or read. If it is a guess, the note says `guess:`.
+4. Notes are plain ASCII English, whatever language the chat is in: `deg`, `uA`, `Ohm`, `+/-`. The label font has no
+   other letters.
+5. Several marks: give the later ones `?zoom nil`, then call `atbShowFit()`.
+6. In the chat, name what you marked and in which window, so that the designer knows where to look.
+7. Mark only what you have measured or read. If it is a guess, the note says `guess:`.
 
 ## Names
 
 - The window shows one level. For `I0.M4` open the cell of `I0` first, then point at `M4`.
-- A net in a layout needs connectivity. Without it, stream the layout out and run
-  `atb where cell.gds NET --note "..."`; it prints the call to send. Send only the last line, starting with `atbShow(`.
+- `M5<2>` finds the array `M5<0:3>`, `net:D<3>` the bus `D<3:0>`: the drawing has only one symbol or wire for all of
+  them, so say in the note which one you mean.
+- A net in a layout needs connectivity. "no net" or "no shapes" there means that the layout has none: go by the GDS.
+
+## A net in a layout without connectivity
+
+Where Virtuoso was started, so that `strmout` finds `cds.lib`:
+
+```
+d=$(mktemp -d)        # readable only by you; /tmp itself is open to everyone on the server
+strmout -library LIB -topCell CELL -view layout -strmFile $d/CELL.gds -logFile $d/strmout.log
+atb where $d/CELL.gds NET --cell CELL --note "..." | virtuoso-bridge eval --stdin
+```
+
+- `atb` may be the one file `atb.pyz`: then `python3 /path/to/atb.pyz where ...`.
+- "this process is not built in": it needs `--stack FILE.json`. Ask the designer whether they have one;
+  `atb layers $d/CELL.gds -o stack.json` starts a new one.
+- It leaves vias out unless you ask: `--layer via1`. A layer it does not know is an error that lists the right names.
+- Lines that begin with `SHORT?` or `OPEN?` are findings of their own. Tell the designer.
+- Delete `$d` when you are done.
 
 ## Not for
 
-Changing the design, or passing judgement on it. The marks are an overlay and are gone when the window closes.
+Changing the design, or passing judgement on it. The marks are an overlay; the cellview is not touched.

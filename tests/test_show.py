@@ -14,7 +14,7 @@ from atb import gds  # noqa: E402
 from atb.cli import main  # noqa: E402
 from skill_sim import Obj, Skill, SkillError, Virtuoso, metal, wire  # noqa: E402
 
-FILE = os.path.join(HERE, "..", "skill", "atb_show.il")
+FILE = os.path.join(HERE, "..", "skills", "virtuoso-pointer", "atb_show.il")
 
 
 class Interpreter(unittest.TestCase):
@@ -34,6 +34,13 @@ class Interpreter(unittest.TestCase):
         for bad in ('f(1', 'nosuch(1)', 'x', '"a" + 1', 'sprintf(nil "%s" 5)', 'sprintf(nil "%d" 1.5)', 'strcat("a" nil)'):
             with self.assertRaises(SkillError, msg=bad):
                 Skill().run(bad)
+        s = Skill()
+        s.load('procedure(f() let((a) a = 1 leak = 2 a))')
+        for bad in ('f()', 'car("text")', 'xCoord(5)', 'geAddHilightLabel(1 2 3 4 5 6 7)', 'substring("a")'):
+            with self.assertRaises(SkillError, msg=bad):
+                s.run(bad)
+        self.assertIsNone(s.run('errset(car("text") nil)'))
+        self.assertIn("list is needed", s.run('car(nth(4 errset.errset))'))
 
 
 class Show(unittest.TestCase):
@@ -45,6 +52,11 @@ class Show(unittest.TestCase):
                         [("OUT", [wire((0, 0), (4, 0)), wire((4, 0), (4, 5))]), ("open", [])], **kw)
         self.v.current = w
         return w
+
+    def marked(self, call, k=-1):
+        """The boxes that a call has framed."""
+        self.v.run(call)
+        return [i[1] for i in self.v.sets[k].items if i[0] == "rect"]
 
     def items(self, kind, k=-1):
         return [i for i in self.v.sets[k].items if i[0] == kind]
@@ -96,7 +108,11 @@ class Show(unittest.TestCase):
         self.schematic()
         self.fails('atbShow("M6")', "no instance M6")
         self.fails('atbShow("net:NOPE")', "no net NOPE")
-        self.fails('atbShow("net:open")', "atb where")
+        self.fails('atbShow("net:open")', "no wires or shapes")
+        for call in ('atbShow("net:open")', 'atbShow("net:NOPE")'):
+            with self.assertRaises(SkillError) as e:
+                self.v.run(call)
+            self.assertNotIn("atb where", str(e.exception), "that is advice for a layout")
         self.fails('atbShow("I0.M4")', "inside I0", "lib/bias", "point at M4")
         self.fails('atbShow("I0/X1/M4")', "point at X1/M4")
         self.fails('atbShow("")', "point at")
@@ -112,7 +128,9 @@ class Show(unittest.TestCase):
         self.v.open("bias", "schematic", [("M5", 0, 0, "nch")])
         self.fails('atbShow("M5")', "several windows", "lib/ota/schematic", "lib/bias/schematic")
         self.assertIn("lib/bias", self.v.run('atbShow("M5" ?cell "bias")'))
-        self.fails('atbShow("M5" ?view "layout")', "layout")
+        self.fails('atbShow("M5" ?view "layout")', "no open window shows a cell as layout;")
+        self.fails('atbShow("M5" ?view "layout" ?cell "ota")', "no open window shows ota as layout;")
+        self.fails('atbShow("M5" ?cell "nope")', "no open window shows nope;")
         self.v.windows.append(Obj(cellView=self.v.windows[0].cellView, view=[[0, 0], [9, 9]]))
         self.v.run('atbShow("M5" ?cell "ota")')           # the same cellview twice is no question
 
@@ -158,17 +176,60 @@ class Show(unittest.TestCase):
         self.assertRegex(said, r"design untouched +yes")
         for name in ("ota", "lib", "M5", "OUT", "I0"):
             self.assertNotIn(name, said)
-        self.assertEqual(len(self.v.sets), 9)
+        self.assertEqual(len(self.v.sets), 10)
+        self.assertTrue(all(s.enable for s in self.v.sets))
+        self.assertEqual([i[0] for i in self.v.sets[0].items], ["rect", "line", "fig", "text"], "left there to be seen")
         self.v.run('atbShowClear()')
         self.assertEqual(self.v.sets, [])
+
+    def test_self_test_says_what_went_wrong(self):
+        self.schematic()
         self.v.missing = {"geAddHilightLabel", "hiGetViewBBox"}
-        self.assertRegex(self.v.run('atbShowTest()'), r"geAddHilightLabel +DOES NOT WORK")
+        said = self.v.run('atbShowTest()')
+        self.assertRegex(said, r"geAddHilightLabel +DOES NOT WORK: .*undefined function")
+        self.assertRegex(said, r"notes +DOES NOT WORK")
+        self.assertRegex(said, r"atbShow, a device +works")          # the frame is there without its note
+        self.v.missing = {"geCreateHilightSet"}
+        said = self.v.run('atbShowTest()')
+        self.assertRegex(said, r"atbShow, a net +DOES NOT WORK")
+        self.assertRegex(said, r"atbShowFit +works|atbShowFit +DOES NOT WORK")
+        self.assertIn("Nothing could be drawn", said)
+        for name in ("ota", "lib/", "M5", "OUT", "I0"):
+            self.assertNotIn(name, said)
+        self.v.missing = set()
+        self.v.builtin["geAddHilightLine"] = lambda *a: None
+        self.assertRegex(self.v.run('atbShowTest()'), r"geAddHilightLine +DOES NOT WORK: returned nil")
+
+    def test_the_reason_leaves_out_names(self):
+        for value, said in (('list("car" 0 t nil list("*Error* car: argument #1 should be a list" 5 "M5" nil))',
+                             "*Error* car: argument #1 should be a list 5 nil"),
+                            ('list("f" 0 t nil list("*Error* eval: undefined function" \'geNope))',
+                             "*Error* eval: undefined function geNope"),
+                            ('"plain"', "plain"), ('nil', "no message"), ('list(1 2)', "no message")):
+            self.assertEqual(self.v.run("atbReason(%s)" % value), said)
+
+    def test_self_test_keeps_the_marks_of_the_designer(self):
+        self.schematic()
+        self.v.run('atbShow("M5" ?note "mine" ?color 4)')
+        self.v.run('atbShowTest()')
+        self.assertIn("1 marks in lib/ota/schematic", self.v.run('atbShowRedraw()'))
+        self.assertIn("mine", [i[2] for s in self.v.sets for i in s.items if i[0] == "text"])
+        self.v.run('atbShowClear()')
+        self.assertEqual(self.v.sets, [])
+
+    def test_self_test_does_not_vouch_for_a_design_that_was_changed_before(self):
+        w = self.schematic()
+        w.cellView.modifiedButNotSaved = True
+        self.assertRegex(self.v.run('atbShowTest()'), r"design untouched +cannot tell")
+        w.cellView.modifiedButNotSaved = None
+        self.v.builtin["hiRedraw"] = lambda w: setattr(w.cellView, "modifiedButNotSaved", True)
+        self.assertRegex(self.v.run('atbShowTest()'), r"design untouched +NO")
 
     def test_self_test_twice_leaves_nothing_behind(self):
         self.schematic()
         self.v.run('atbShowTest()')
         self.v.run('atbShowTest()')
-        self.assertEqual(self.v.run('atbShowClear()'), "9 marks removed")
+        self.assertEqual(self.v.run('atbShowClear()'), "10 marks removed")
         self.assertEqual(self.v.sets, [])
 
     def test_self_test_with_nothing_to_try_is_no_failure(self):
@@ -178,8 +239,118 @@ class Show(unittest.TestCase):
         self.fails('atbShowTest()', "several windows")
         said = self.v.run('atbShowTest(?cell "ota")')
         self.assertNotIn("DOES NOT", said)
-        for name in ("geAddHilightFig", "dbFindAnyInstByName", "dbFindNetByName"):
+        for name in ("geAddHilightFig", "dbFindAnyInstByName", "dbFindNetByName", "atbShow, a device", "atbShow, a net"):
             self.assertRegex(said, name + " +nothing here to try it on")
+
+    def test_self_test_with_nets_that_have_no_shapes_is_no_failure(self):
+        self.v.current = self.v.open("ota", "layout", nets=[("VDD", []), ("OUT", [])])
+        said = self.v.run('atbShowTest()')
+        self.assertNotIn("DOES NOT", said)
+        self.assertRegex(said, r"nets +2, drawn as: nothing")
+
+    def test_editing_in_place(self):
+        w = self.v.current = self.v.open("top", "layout", [("|I0", 100, 100, "ota")])
+        w.edited = self.v.open("ota", "layout", [("|M5", 1, 1, "nch")]).cellView
+        self.v.windows.pop()
+        w.at = (100, 100)
+        self.assertIn("lib/ota/layout", self.v.run('atbShow("M5")'))
+        self.assertIs(self.v.sets[-1].cellView, w.edited)
+        self.assertEqual(self.items("rect"), [("rect", [[1, 1], [2, 2]])], "marked in the coordinates of the edited cell")
+        for call in ('atbShow("M5" ?cell "ota")', 'atbShowFit()', 'atbShowFit(?cell "ota")'):
+            w.view = [[0, 0], [10, 10]]
+            self.v.run(call)
+            (x0, y0), (x1, y1) = w.view
+            self.assertTrue(98 < x0 < 101 and 102 < x1 < 105 and 98 < y0 < 101 and 102 < y1 < 105, (call, w.view))
+        self.assertNotIn("DOES NOT", self.v.run('atbShowTest()'))
+
+    def test_arrays_of_devices(self):
+        self.v.current = self.v.open("dac", "schematic", [("M5<0:3>", 2, 3, "nch"), ("M50", 9, 9, "nch"), ("I0<1:0>", 5, 5, "bit")])
+        self.assertIn("it is drawn as M5<0:3>", self.v.run('atbShow("M5<2>")'))
+        self.assertEqual(self.items("rect"), [("rect", [[2, 3], [3, 4]])])
+        self.assertEqual(self.marked('atbShow("M5")'), [[[2, 3], [3, 4]]])
+        self.assertNotIn("drawn as", self.v.run('atbShow("M5<0:3>")'))
+        self.fails('atbShow("M5<4>")', "no instance M5<4>")
+        self.fails('atbShow("I0<1>.M1")', "inside I0<1>", "lib/bit", "point at M1")
+        self.v.missing = {"dbFindMemInstByName"}
+        self.assertEqual(self.marked('atbShow("M5")'), [[[2, 3], [3, 4]]])
+
+    def test_arrays_and_paths_in_a_layout(self):
+        self.v.current = self.v.open("dac", "layout", [("|M5<0>", 0, 0, "nch"), ("|M5<1>", 3, 0, "nch"), ("|I0|M1", 9, 0, "nch")])
+        self.assertIn("2 devices", self.v.run('atbShow("M5")'))
+        self.assertNotIn("drawn as", self.v.run('atbShow("M5<1>")'), "it is a device of its own here")
+        self.assertEqual(self.marked('atbShow("M5<1>")'), [[[3, 0], [4, 1]]])
+        for name in ("I0/M1", "I0.M1", "/I0/M1", "|I0|M1"):
+            self.assertEqual(self.marked('atbShow("%s")' % name), [[[9, 0], [10, 1]]], name)
+
+    def test_a_bit_of_a_bus(self):
+        self.v.current = self.v.open("dac", "schematic", nets=[("D<3:0>", [wire((0, 0), (4, 0))]), ("CK", [wire((0, 5), (4, 5))])])
+        self.v.run('atbShow("net:D<3>")')
+        self.assertEqual(self.items("line"), [("line", [[0, 0], [4, 0]])])
+        self.v.current.cellView.nets.append(Obj(name="D<3>", figs=None, term=None))     # it may exist without wires
+        self.v.run('atbShow("net:D<3>")')
+        self.assertEqual(self.items("line"), [("line", [[0, 0], [4, 0]])])
+        self.fails('atbShow("net:D<7>")', "no net D<7>")
+        self.v.missing = {"dbGetSigNameMemNets"}
+        self.fails('atbShow("net:D<3>")', "no wires")
+
+    def test_a_net_known_only_by_its_pin(self):
+        w = self.v.current = self.v.open("ota", "layout", nets=[("A", [])])
+        w.cellView.nets[0].term = Obj(pins=[Obj(fig=metal(1, 1, 2, 2)), Obj(fig=None)])
+        self.v.run('atbShow("net:A")')
+        self.assertEqual(len(self.v.sets[-1].items) - len(self.items("text")), 1)
+
+    def test_names_as_ade_writes_them(self):
+        self.schematic()
+        self.assertEqual(self.marked('atbShow("/M5")'), [[[2, 3], [3, 4]]])
+        self.v.run('atbShow("net:/OUT")')
+        self.assertEqual(len(self.items("line")), 2)
+        self.fails('atbShow("/")', "no instance")
+
+    def test_a_symbol_window_is_passed_over(self):
+        self.schematic()
+        self.v.current = self.v.open("ota", "symbol")
+        self.assertIn("lib/ota/schematic", self.v.run('atbShow("M5")'))
+        self.assertIn("lib/ota/symbol", self.v.run('atbShow(list(0:0 1:1) ?view "symbol")'))
+
+    def test_wrong_options_change_nothing(self):
+        w = self.schematic()
+        for option in ('?note nil', '?note 12', '?color "red"', '?color 3.0', '?color 12', '?color 0'):
+            self.fails('atbShow("M5" %s)' % option, "atb: ?" + option[1:].split()[0])
+        self.assertEqual((w.view, self.v.sets), ([[0, 0], [100, 100]], []))
+
+    def test_a_note_that_cannot_be_drawn_leaves_the_frame(self):
+        self.schematic()
+        self.v.missing = {"geAddHilightLabel"}
+        self.assertIn("note could not be drawn", self.v.run('atbShow("M5" ?note "x")'))
+        self.assertEqual((self.items("rect"), self.v.sets[-1].enable), ([("rect", [[2, 3], [3, 4]])], True))
+        self.assertEqual(self.v.run('atbShowClear()'), "1 marks removed")
+        self.assertEqual(self.v.sets, [])
+
+    def test_nothing_drawn_leaves_no_set_behind(self):
+        self.schematic()
+        self.v.missing = {"geAddHilightRectangle"}
+        self.fails('atbShow("M5" ?note "x")', "would not draw")
+        self.assertEqual(self.v.sets, [])
+
+    def test_marks_follow_a_device_that_was_moved(self):
+        w = self.schematic()
+        self.v.run('atbShow("M5" ?note "a")')
+        w.cellView.instances[0].bBox = [[50, 50], [51, 51]]
+        self.v.run('atbShowRedraw()')
+        self.assertEqual(self.items("rect"), [("rect", [[50, 50], [51, 51]])])
+        self.assertTrue(self.items("text")[0][1][1] > 51)
+        self.v.run('atbShowFit()')
+        self.assertTrue(w.view[0][0] < 50 and w.view[1][0] > 51 and w.view[0][0] > 40, w.view)
+
+    def test_the_window_comes_to_the_front(self):
+        w = self.schematic()
+        self.v.run('atbShow("M5" ?zoom nil)')
+        self.assertEqual(self.v.raised, [])
+        self.v.run('atbShow("M5")')
+        self.v.run('atbShowFit()')
+        self.assertEqual(self.v.raised, [w, w])
+        self.v.missing = {"hiRaiseWindow"}
+        self.assertIn("marked", self.v.run('atbShow("M5")'))
 
     def test_a_layout_without_nets_points_to_the_way_out(self):
         self.v.current = self.v.open("ota", "layout")
@@ -225,13 +396,75 @@ class Where(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(main(["where", path, "VSS", "--stack", "sky130"]), 0)
-        boxes = [tuple(map(float, b)) for b in re.findall(r"list\(([-\d.]+):([-\d.]+) ([-\d.]+):([-\d.]+)\)", out.getvalue())]
+        boxes = self.boxes(out.getvalue())
         self.assertEqual(len(boxes), 4)
         self.assertAlmostEqual(sum((c - a) * (d - b) for a, b, c, d in boxes), 100 * 100 - 98 * 98)
 
+    @staticmethod
+    def boxes(line):
+        return [tuple(map(float, b)) for b in re.findall(r"list\(([-\d.]+):([-\d.]+) ([-\d.]+):([-\d.]+)\)", line)]
+
+    def drawn(self, polys, texts, *args):
+        """atb where on a small layout: sky130 li1 is 67/20, met1 68/20, a met1 label 68/5."""
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        path = os.path.join(folder, "x.gds")
+        gds.write(path, {"x": {"polys": polys, "texts": texts}})
+        old, self.GDS = self.GDS, path
+        try:
+            return self.atb(*(args + ("--stack", "sky130")))
+        finally:
+            self.GDS = old
+
+    def test_layers(self):
+        code, line, _ = self.atb("INP")
+        everything = self.boxes(line)
+        code, line, _ = self.atb("INP", "--layer", "met1")
+        self.assertEqual(code, 0)
+        self.assertTrue(set(self.boxes(line)) < set(everything))
+        code, line, _ = self.atb("INP", "--layer", "mcon")
+        self.assertEqual(code, 0, "vias can be asked for")
+        self.assertTrue(self.boxes(line) and not set(self.boxes(line)) & set(everything), "and come only then")
+        code, _, err = self.atb("INP", "--layer", "M1")
+        self.assertEqual((code, "no layer M1" in err, "met1" in err), (2, True, True), err)
+
+    def test_a_short_and_an_open_are_said_aloud(self):
+        a, b, far = [[(x, 0), (x + 1, 0), (x + 1, 1), (x, 1)] for x in (0, 1, 9)]
+        polys = [((68, 20), a), ((68, 20), b), ((68, 20), far)]
+        _, _, err = self.drawn(polys, [((68, 5), .5, .5, "INP"), ((68, 5), 1.5, .5, "VSS")], "INP")
+        self.assertIn("SHORT? what is marked carries the labels INP, VSS", err)
+        code, line, err = self.drawn(polys, [((68, 5), .5, .5, "OUT"), ((68, 5), 9.5, .5, "OUT")], "OUT")
+        self.assertIn("OPEN? OUT is 2 separate pieces", err)
+        self.assertNotIn("SHORT", err)
+        self.assertEqual((code, len(self.boxes(line))), (0, 3))
+
+    def test_a_slanted_wire_is_not_the_square_around_it(self):
+        wire_ = [(0, 0), (.4, 0), (10.4, 10), (10, 10)]
+        _, line, _ = self.drawn([((68, 20), wire_)], [((68, 5), 5.2, 5, "A")], "A")
+        boxes = self.boxes(line)
+        self.assertLess(sum((c - a) * (d - b) for a, b, c, d in boxes), 10)
+        self.assertEqual((min(b[0] for b in boxes), max(b[2] for b in boxes)), (0, 10.4))
+        self.assertEqual((min(b[1] for b in boxes), max(b[3] for b in boxes)), (0, 10))
+        _, line, _ = self.drawn([((68, 20), [(0, 0), (3, 0), (0, 2)])], [((68, 5), .5, .5, "A")], "A")
+        self.assertEqual(max(b[2] for b in self.boxes(line)), 3)       # a triangle has a side without length
+
+    def test_notes(self):
+        code, _, err = self.atb("INP", "--note", "210 \u03a9")
+        self.assertEqual((code, "plain ASCII" in err), (2, True))
+        code, line, _ = self.atb("INP", "--note", "M1's side\nis \\ off")
+        self.assertEqual((code, line.count("\n")), (0, 1))
+        v = Virtuoso(FILE)
+        v.current = v.open("input_pair", "layout")
+        v.run(line)
+        self.assertEqual([i[2] for i in v.sets[-1].items if i[0] == "text"], ["M1's side is \\ off"])
+
     def test_limits_and_mistakes(self):
+        everything = self.boxes(self.atb("VSS")[1])
         code, line, err = self.atb("VSS", "--most", "2")
-        self.assertEqual((code, line.count("list(-") + line.count("list(0"), "largest" in err), (0, 2, True), line)
+        self.assertEqual((code, len(self.boxes(line)), "largest" in err), (0, 2, True), line)
+        areas = sorted(((c - a) * (d - b) for a, b, c, d in everything), reverse=True)
+        for (a, b, c, d), area in zip(self.boxes(line), areas):
+            self.assertAlmostEqual((c - a) * (d - b), area)
         self.assertEqual(self.atb("NOPE")[0], 2)
         self.assertEqual(self.atb("INP", "--layer", "met5")[0], 2)
 

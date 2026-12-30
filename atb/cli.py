@@ -52,18 +52,37 @@ def _layout(args):
 
 
 def cmd_where(args):
-    """The places of a net as a call for skill/atb_show.il: for layouts whose shapes do not know their net."""
+    """The places of a net as a call for atb_show.il: for layouts whose shapes do not know their net."""
+    from atb import geom
+    note = args.note or args.net
+    if any(ord(c) > 126 for c in note):
+        raise ValueError("the note must be plain ASCII ('deg', 'uA', 'Ohm'): Virtuoso's label font has nothing else")
     cell, layout = _layout(args)
+    known = [l.name for l in layout.stack.layers]
+    unknown = [name for name in args.layer or () if name not in known]
+    if unknown:
+        raise ValueError("no layer %s; this stack has %s" % (", ".join(unknown), ", ".join(known)))
+    hits = layout.find_net(args.net)
+    if len(hits) > 1:
+        sys.stderr.write("OPEN? %s is %d separate pieces; all are marked\n" % (args.net, len(hits)))
+    for net in hits:
+        names = sorted(set(label[0] for label in net.labels))
+        if len(names) > 1:
+            sys.stderr.write("SHORT? what is marked carries the labels %s\n" % ", ".join(names))
     # pieces, not shapes: the box around a guard ring is the whole block inside it
-    places = [p[:4] for n in layout.find_net(args.net) for s in n.shapes if layout.stack.layers[s.layer].kind != "via"
-              and (not args.layer or layout.stack.layers[s.layer].name in args.layer) for p in s.pieces]
+    places = []
+    for net in hits:
+        for s in net.shapes:
+            layer = layout.stack.layers[s.layer]
+            if layer.name in args.layer if args.layer else layer.kind != "via":
+                places += [b for p in s.pieces for b in geom.boxes(p)]
     if not places:
         raise ValueError("net %s has nothing on %s" % (args.net, ", ".join(args.layer or ["these layers"])))
     places.sort(key=lambda b: -(b[2] - b[0]) * (b[3] - b[1]))
     if len(places) > args.most:
         sys.stderr.write("the %d largest of %d pieces\n" % (args.most, len(places)))
     boxes = " ".join("list(%.3f:%.3f %.3f:%.3f)" % b for b in places[:args.most])
-    note = (args.note or args.net).replace("\\", "\\\\").replace('"', '\\"')
+    note = note.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
     print('atbShow(list(%s) ?note "%s" ?view "layout" ?cell "%s")' % (boxes, note, cell))
 
 
@@ -189,7 +208,7 @@ def parser():
     q.add_argument("-o", "--output")
     q.add_argument("--open", action="store_true", help="open it in the browser")
 
-    q = add("where", cmd_where, "the places of a net as a call that marks them in Virtuoso (skill/atb_show.il)")
+    q = add("where", cmd_where, "the places of a net as a call that marks them in Virtuoso (atb_show.il)")
     layout_args(q)
     q.add_argument("net")
     q.add_argument("--note", help="what to write beside it (default: the net)")

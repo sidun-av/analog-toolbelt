@@ -22,7 +22,7 @@ size, with a drawing budget that follows the measured frame time.
 4. A supply net with thousands of shapes: must not freeze Virtuoso; mark the outline and say so.
 5. A small device beside a large plate in 3D: it must appear when the view stops, however far away.
 
-## Task 1: `skill/atb_show.il`, tested by `tests/skill_sim.py` + `tests/test_show.py`
+## Task 1: `skills/virtuoso-pointer/atb_show.il`, tested by `tests/skill_sim.py` + `tests/test_show.py`
 
 Interfaces: `atbShow(target @key note color zoom view cell)` returns a sentence; `atbShowClear()`, `atbShowList()`,
 `atbShowRedraw()`, `atbShowTest()`. `target`: `"M5"`, `"net:OUT"`, `list(0:0 1:1)`, or a list of boxes.

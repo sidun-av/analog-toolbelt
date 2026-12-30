@@ -126,7 +126,7 @@ the files Virtuoso already writes.
 
 An agent that drives Virtuoso, for example Claude Code through
 [virtuoso-bridge-lite](https://github.com/Arcadia-1/virtuoso-bridge-lite), reads the netlist and the GDS. You look
-at the schematic and the layout. [`skill/atb_show.il`](skill/atb_show.il) lets it point at things in your window:
+at the schematic and the layout. [`atb_show.il`](skills/virtuoso-pointer/atb_show.il) lets it point at things in your window:
 
 ```
 atbShow("M5" ?note "leaves saturation at ss, -40 C")
@@ -138,12 +138,15 @@ It frames the device, the net or the area, writes the note above it and zooms th
 cellview is not changed, and read-only is fine. For a layout whose shapes do not know their net,
 `atb where cell.gds INP --note "..."` finds them in the GDS and prints the call.
 
-To set it up, load the file (`virtuoso-bridge load skill/atb_show.il`), and give the agent
-[`skills/virtuoso-pointer`](skills/virtuoso-pointer/SKILL.md), for Claude Code by copying the folder to
-`~/.claude/skills`. Then open any schematic and run `atbShowTest()`: it tries every call and says which ones work
-in your version. Its report has no names from your design.
+To set it up, copy the folder [`skills/virtuoso-pointer`](skills/virtuoso-pointer/SKILL.md) to `~/.claude/skills`
+(it is `virtuoso-pointer.zip` in Releases). The agent finds in it what to load and what to call. Without an agent, type
+`load("/path/to/atb_show.il")` in the CIW.
 
-**This has not been run in Virtuoso yet**, only against a stand-in for its windows.
+**This has not been run in Virtuoso yet**, only against a stand-in for its windows. `atbShowTest()` on an open window
+of a scratch cell takes a second: it tries the Virtuoso functions one by one and then the tool itself, says what works
+in your version and, where something does not, Virtuoso's own message. The report has no names from your design.
+[docs/pointer-acceptance.md](docs/pointer-acceptance.md) is the longer check, five minutes by eye. Either is welcome
+as an issue.
 
 ## What has been checked
 
@@ -155,7 +158,7 @@ in your version. Its report has no names from your design.
 | 3D view with parasitics | KLayout-PEX extractions on sky130; **not yet** a commercial extraction with its GDS |
 | Corners | twelve public ADE exports, four of them with specs; with and without sweeps, corners and per-corner specs |
 | Operating points | public Spectre files, versions 18.1 to 25.1 |
-| Pointing in Virtuoso | an interpreter for this one file with stub windows; **not yet** Virtuoso |
+| Pointing in Virtuoso | two independent SKILL interpreters with stub windows, and virtuoso-bridge 1.1.3; **not yet** Virtuoso |
 | Netlists | public ADE netlists for Spectre; SPICE and CDL only with small tests |
 
 ## Limits worth knowing
